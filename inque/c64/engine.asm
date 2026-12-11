@@ -101,6 +101,7 @@ kptr     = $26
 vars
 vblflag      .byte ?
 flip_pending .byte ?
+faceon       .byte ?            ; 1 = this drawing includes the face
 next_d018    .byte ?
 next_col     .fill 4            ; bg, a, b, border
 front        .byte ?            ; 0 = screen A is showing, 1 = screen B
@@ -525,6 +526,7 @@ compose
 +       stx backhi
         lda #0
         sta njobs
+        sta faceon
 
         lda snap+R_SCENE
         beq co_noscene
@@ -567,7 +569,9 @@ co_noscene
         beq co_face
         jmp co_props
 
-co_face ldx #0
+co_face lda #1
+        sta faceon
+        ldx #0
 pf_loop stx pidx
         ldy pd_tab,x
         lda DATA,y
@@ -632,8 +636,12 @@ pr_loop stx pidx
         sta ppy
         lda (propflags),y
         lsr
-        bcc +
-        clc                     ; this prop follows the face
+        bcc pr_free
+        lda faceon              ; worn on the face (a hat): hidden whenever the face is
+        bne +
+        pla
+        jmp pr_next
++       clc                     ; and it follows the face
         lda ppx
         adc snap+R_FACE_X
         sta ppx
@@ -641,7 +649,7 @@ pr_loop stx pidx
         lda ppy
         adc snap+R_FACE_Y
         sta ppy
-+       pla
+pr_free pla
         jsr draw_part
 pr_next ldx pidx
         inx

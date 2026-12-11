@@ -116,7 +116,8 @@ Three slots, `prop1` `prop2` `prop3`, each holding one small picture:
 Props: note heart star zzz bang quest flake holly gift cane bell minitree
 ornament candle santahat
 
-`expr santa` puts the Santa hat on him; `expr nohat` takes it off.
+`expr santa` puts the Santa hat on him; `expr nohat` takes it off. The hat is
+worn on the face: it moves with him and disappears whenever the face does.
 
 ## Christmas scenery
 

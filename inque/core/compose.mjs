@@ -41,7 +41,8 @@ export function compose(lib, regs, extra = {}) {
     colors = { ...scene.colors };
   }
   const fxX = s('FACE_X'), fxY = s('FACE_Y');
-  if (!(fx & FX.HIDE_FACE) && (!scene || (fx & FX.FACE_OVER_SCENE))) {
+  const faceShown = !(fx & FX.HIDE_FACE) && (!scene || (fx & FX.FACE_OVER_SCENE));
+  if (faceShown) {
     const P = lib.parts;
     const eyeOf = id => {
       const e = lib.eye[id];
@@ -60,6 +61,7 @@ export function compose(lib, regs, extra = {}) {
   for (const n of ['PROP1', 'PROP2', 'PROP3']) {
     const p = lib.prop[regs[REG[n]]];
     if (!p || !p.img.w) continue;
+    if (p.flags.attach && !faceShown) continue;       // worn on the face: hidden whenever the face is
     const follow = p.flags.attach ? [fxX, fxY] : [0, 0];
     drawPose(scr, p.recs, s(n + '_X') + follow[0], s(n + '_Y') + follow[1]);
   }
