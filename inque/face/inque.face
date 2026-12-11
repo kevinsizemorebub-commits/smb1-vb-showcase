@@ -1,0 +1,354 @@
+# INQUE face library
+#
+# The C64 screen is treated as 80 x 50 chunky pixels. Art below is drawn one
+# character per pixel:
+#     .  empty            c  eye colour (cyan)       p  brow/mouth colour (purple)
+#     w  white   r  red   g  green   b  blue   y  yellow   k  black   t  cyan   v  purple
+# "scale 3" means every character is a 3 x 3 block, which gives INQUE his chunky
+# 26 x 16 look from the character sheet. Props and scenes may use scale=1 or scale=2.
+# A blank line ends a drawing. Edit freely: the studio and the C64 build both read this file.
+
+canvas 80 50
+scale 3
+color bg black
+color a cyan
+color b purple
+border black
+
+# Where each part sits (left, top) and how big its drawing box is, in chunky pixels.
+part browL  10  4  24  9
+part browR  46  4  24  9
+part eyeL   10 16  24 12
+part eyeR   46 16  24 12
+part mouth  22 31  36 15
+
+# ---------------------------------------------------------------- eyes ----
+# Drawn for the left eye (8 wide, 4 tall); the right eye is the mirror image
+# unless marked "same". "noblink" poses are left alone by the automatic blink.
+
+pose eye open
+cccccccc
+.cc..cc.
+.cccccc.
+..cccc..
+
+pose eye wide
+.cccccc.
+ccc..ccc
+ccc..ccc
+.cccccc.
+
+pose eye closed noblink
+........
+cccccccc
+
+pose eye happy noblink
+........
+..cccc..
+.cc..cc.
+cc....cc
+
+pose eye serene noblink
+........
+cc....cc
+.cc..cc.
+..cccc..
+
+pose eye sly
+........
+cccccccc
+.cc..cc.
+..cccc..
+
+pose eye squint noblink
+........
+cccccccc
+..cccc..
+
+pose eye lookl same
+cccccccc
+.c..ccc.
+.cccccc.
+..cccc..
+
+pose eye lookr same
+cccccccc
+.ccc..c.
+.cccccc.
+..cccc..
+
+pose eye down
+cccccccc
+.cccccc.
+.cc..cc.
+..cccc..
+
+pose eye up
+.cc..cc.
+cccccccc
+cccccccc
+.cccccc.
+
+pose eye heart noblink
+.cc..cc.
+cccccccc
+.cccccc.
+...cc...
+
+pose eye dot
+........
+...cc...
+...cc...
+
+pose eye dizzy noblink
+cc....cc
+..cccc..
+..cccc..
+cc....cc
+
+# --------------------------------------------------------------- brows ----
+# Drawn for the left brow (8 wide, 3 tall); the right brow is the mirror image.
+
+pose brow neutral
+........
+..pppppp
+ppp.....
+
+pose brow raised
+..pppppp
+ppp.....
+
+pose brow arc
+..pppp..
+pp....pp
+
+pose brow flat
+........
+pppppppp
+
+pose brow angry
+pp......
+.pppp...
+....pppp
+
+pose brow sad
+.....ppp
+..pppp..
+ppp.....
+
+pose brow low
+........
+ppp.....
+..pppppp
+
+pose brow none
+
+# --------------------------------------------------------------- mouth ----
+# 12 wide, 5 tall.
+
+pose mouth smile
+............
+p..........p
+.pp......pp.
+...pppppp...
+
+pose mouth rest
+............
+............
+...pppppp...
+
+pose mouth mm
+............
+............
+..pppppppp..
+
+pose mouth ee
+............
+.pppppppppp.
+.p........p.
+.pppppppppp.
+
+pose mouth eh
+............
+..pppppppp..
+..ppp..ppp..
+...pppppp...
+
+pose mouth ah
+.pppppppppp.
+.pppppppppp.
+..ppp..ppp..
+..ppp..ppp..
+...pppppp...
+
+pose mouth big
+pppppppppppp
+pppppppppppp
+.ppp....ppp.
+.ppp....ppp.
+..pppppppp..
+
+pose mouth oh
+....pppp....
+...pp..pp...
+...pp..pp...
+...pp..pp...
+....pppp....
+
+pose mouth oo
+............
+.....pp.....
+....p..p....
+....p..p....
+.....pp.....
+
+pose mouth fv
+............
+............
+..pppppppp..
+....pppp....
+
+pose mouth l
+............
+..pppppppp..
+..p..pp..p..
+...pppppp...
+
+pose mouth grin
+p..........p
+pppppppppppp
+.pppp..pppp.
+..pppppppp..
+
+pose mouth smirk
+............
+..........p.
+........pp..
+..pppppp....
+
+pose mouth frown
+............
+............
+...pppppp...
+.pp......pp.
+p..........p
+
+pose mouth tiny
+............
+............
+.....pp.....
+
+pose mouth none
+
+# --------------------------------------------------------------- props ----
+# Extra pictures placed anywhere on the screen. Up to three show at once.
+# More props and the Christmas scenes live in xmas.face.
+
+prop note scale=2
+...ww
+...www
+...w.w
+...w
+.www
+wwww
+.ww
+
+prop heart scale=2
+.rr.rr.
+rrrrrrr
+rrrrrrr
+.rrrrr.
+..rrr..
+...r...
+
+prop star scale=2
+...y...
+...y...
+yyyyyyy
+.yyyyy.
+..yyy..
+.yy.yy.
+.y...y.
+
+prop zzz scale=2
+wwww
+..w.
+.w..
+wwww
+
+prop bang scale=2
+yy
+yy
+yy
+yy
+..
+yy
+
+prop quest scale=2
+.yyy.
+y...y
+...y.
+..y..
+.....
+..y..
+
+# --------------------------------------------------------- expressions ----
+# Shortcuts a show can call with "expr <name>".
+
+expr neutral   eyes=open    brows=neutral mouth=rest   browy=0 look=0,0
+expr happy     eyes=open    brows=raised  mouth=smile  browy=0 look=0,0
+expr joy       eyes=happy   brows=raised  mouth=grin   browy=0 look=0,0
+expr sly       eyel=sly eyer=open browl=low browr=raised mouth=smirk browy=0 look=0,0
+expr surprised eyes=wide    brows=arc     mouth=oh     browy=-2 look=0,0
+expr serene    eyes=serene  brows=raised  mouth=smile  browy=0 look=0,0
+expr sad       eyes=down    brows=sad     mouth=frown  browy=0 look=0,0
+expr angry     eyes=sly     brows=angry   mouth=frown  browy=1 look=0,0
+expr love      eyes=heart   brows=raised  mouth=smile  browy=-1 look=0,0
+expr dizzy     eyes=dizzy   brows=sad     mouth=oo     browy=0 look=0,0
+expr sleepy    eyes=squint  brows=low     mouth=rest   browy=0 look=0,0
+expr wink      eyel=closed eyer=open browl=low browr=raised mouth=smirk browy=0 look=0,0
+
+# -------------------------------------------------------- C64 keyboard ----
+# "hold" keys act only while the key is down, like puppet strings.
+# Other keys switch and stay.
+
+key A hold mouth=ah
+key S hold mouth=oh
+key D hold mouth=ee
+key F hold mouth=oo
+key G hold mouth=eh
+key H hold mouth=mm
+key J hold mouth=big
+key K hold mouth=fv
+key L hold mouth=l
+key SPACE hold eyes=closed
+key Z hold look=-3,0
+key X hold look=3,0
+key C hold browy=-2
+key V hold browy=2
+key 1 expr=neutral
+key 2 expr=happy
+key 3 expr=joy
+key 4 expr=sly
+key 5 expr=surprised
+key 6 expr=serene
+key 7 expr=sad
+key 8 expr=angry
+key 9 expr=love
+key 0 expr=wink
+key Q mouth=smile
+key W mouth=rest
+key E mouth=grin
+key R mouth=smirk
+key T mouth=frown
+key F1 show=1
+key F3 show=2
+key F5 show=3
+key F7 show=0
+key N snow=toggle
+key B autoblink=toggle
+key M scene=next
+key , scene=off
+
+# What INQUE looks like the moment the program starts.
+default eyes=open brows=neutral mouth=smile autoblink=on
