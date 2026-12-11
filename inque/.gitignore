@@ -3,3 +3,4 @@ dist/keys-test.prg
 node_modules/
 studio/assets.gen.mjs
 dist/flicker-test.prg
+dist/inque-project.zip
