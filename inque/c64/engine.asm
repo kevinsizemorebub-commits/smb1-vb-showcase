@@ -42,7 +42,7 @@ ST_FLAGS  = REG+34              ; bit0 playing, bits 4-5 video standard
 ST_SHOW   = REG+35
 ST_TIME   = REG+36              ; 3 bytes: ms into the playing show
 SIG       = REG+40              ; "INQ1"
-kprev     = $0380               ; 128 bytes: key-map entry was down last frame
+kprev     = $0500               ; 256 bytes: key-map entry was down last frame
 
 ; ---- data block (see core/blob.mjs) ----------------------------------------
 DATA      = $2000
@@ -66,6 +66,7 @@ CHARSET     = $c800
 COLRAM      = $d800
 SCENE_CODES = $e000
 SCENE_COLS  = $e400
+COLBUF      = $e800             ; the colours of the picture being drawn (1000 bytes)
 NSNOW       = 24
 
 ; ---- zero page -------------------------------------------------------------
@@ -134,14 +135,23 @@ vars_end
         .endv
         .cerror vars_end > REG, "variables run into the registers"
 
-; Colour RAM cannot be double-buffered, so colours are only written straight
-; after the screen flip, top to bottom, ahead of the beam. Drawing a pose that
-; has colours just notes a "job" here; col_pass does the writing.
+; Colour RAM cannot be double-buffered. So the colours of the picture being
+; drawn are first worked out in COLBUF, while the old picture is still on show.
+; Straight after the screen flip the rows that changed are copied to colour RAM,
+; top to bottom, faster than the beam travels, so no frame ever shows a drawing
+; with the wrong colours. Drawing a pose that has colours notes a "job" here.
 MAXJOBS = 8
         .virtual $0400
 njobs        .byte ?
 nold         .byte ?
-col_full     .byte ?            ; 1 = rewrite all of colour RAM after the next flip
+col_full     .byte ?            ; 1 = work out every colour afresh (the scene changed)
+rmin         .byte ?            ; first and last screen row whose colours changed
+rmax         .byte ?
+cc_x         .byte ?
+cc_page      .byte ?
+cc_endlo     .byte ?
+cc_endpg     .byte ?
+cc_stop      .byte ?
 job_srclo    .fill MAXJOBS
 job_srchi    .fill MAXJOBS
 job_pw       .fill MAXJOBS
@@ -151,6 +161,8 @@ job_cxhi     .fill MAXJOBS
 job_cy       .fill MAXJOBS
 job_c0       .fill MAXJOBS
 job_c1       .fill MAXJOBS
+old_srclo    .fill MAXJOBS
+old_srchi    .fill MAXJOBS
 old_ph       .fill MAXJOBS
 old_cx       .fill MAXJOBS
 old_cxhi     .fill MAXJOBS
@@ -194,6 +206,7 @@ start   sei
 -       sta $0200,x
         sta $0300,x
         sta $0400,x
+        sta $0500,x
         inx
         bne -
 
@@ -246,6 +259,8 @@ start   sei
         jsr clear_b
         lda #9
         jsr fill_color
+        lda #1
+        sta col_full            ; the first drawing sets up COLBUF
         lda #$02                ; screen $C000, characters $C800
         sta $d018
         lda #$18                ; multicolour, 40 columns
@@ -461,10 +476,10 @@ cs_a    ldx #250
         bne -
         rts
 
-rowlo   .for i = 0, i < 25, i += 1
+rowlo   .for i = 0, i < 26, i += 1  ; one extra: where the last row ends
         .byte <(i*40)
         .next
-rowhi   .for i = 0, i < 25, i += 1
+rowhi   .for i = 0, i < 26, i += 1
         .byte >(i*40)
         .next
 
@@ -682,11 +697,12 @@ co_flip lda front
         bne ++
 +       lda #$02                ; show screen A
 +       sta next_d018
+        jsr col_prep            ; the new picture's colours, worked out off screen
         lda #1
         sta flip_pending
--       lda flip_pending        ; wait for the flip, then do the colours in the blank
+-       lda flip_pending        ; wait for the flip, then copy them in ahead of the beam
         bne -
-        jmp col_pass
+        jmp col_copy
 
 quadbits .byte $c0,$30,$0c,$03
 
@@ -796,7 +812,7 @@ dp_c1   lda #40
         sta src
         bcc +
         inc src+1
-+       lda pflags              ; a drawing with colours: note it for col_pass
++       lda pflags              ; a drawing with colours: note it for col_prep
         lsr
         bcc dp_rows
         ldx njobs
@@ -867,49 +883,93 @@ dp_adv  lda pflags              ; next row: codes, then colours when it has them
         bne dp_row
         rts
 
-; ---- colours, written just after the flip ----------------------------------
-col_pass
+; ---- colours ----------------------------------------------------------------
+; col_prep brings COLBUF up to date for the picture just drawn and notes which
+; rows changed. It runs before the flip, so it can take its time.
+col_prep
+        lda #$ff
+        sta rmin                ; no row yet
+        lda #0
+        sta rmax
         lda col_full
-        beq cp_undo
+        beq cp_cmp
         lda #0
         sta col_full
         sta nold
+        sta rmin                ; a new scene: every row
+        lda #24
+        sta rmax
         ldx #0
         lda cur_scene
         beq cp_nine
 -       lda SCENE_COLS,x
-        sta COLRAM,x
+        sta COLBUF,x
         inx
         bne -
 -       lda SCENE_COLS+$100,x
-        sta COLRAM+$100,x
+        sta COLBUF+$100,x
         inx
         bne -
 -       lda SCENE_COLS+$200,x
-        sta COLRAM+$200,x
+        sta COLBUF+$200,x
         inx
         bne -
 -       lda SCENE_COLS+$300,x
-        sta COLRAM+$300,x
+        sta COLBUF+$300,x
         inx
         cpx #$e8
         bne -
         jmp cp_apply
 cp_nine lda #9
--       sta COLRAM,x
+-       sta COLBUF,x
         inx
         bne -
--       sta COLRAM+$100,x
+-       sta COLBUF+$100,x
         inx
         bne -
--       sta COLRAM+$200,x
+-       sta COLBUF+$200,x
         inx
         bne -
--       sta COLRAM+$300,x
+-       sta COLBUF+$300,x
         inx
         cpx #$e8
         bne -
         jmp cp_apply
+
+; The same coloured drawings in the same places as last time (a hat that stays
+; put while the mouth sings): nothing to do.
+cp_cmp  ldx njobs
+        cpx nold
+        bne cp_undo
+        dex
+        bmi cp_same
+-       lda job_srclo,x
+        cmp old_srclo,x
+        bne cp_undo
+        lda job_srchi,x
+        cmp old_srchi,x
+        bne cp_undo
+        lda job_cx,x
+        cmp old_cx,x
+        bne cp_undo
+        lda job_cxhi,x
+        cmp old_cxhi,x
+        bne cp_undo
+        lda job_cy,x
+        cmp old_cy,x
+        bne cp_undo
+        lda job_c0,x
+        cmp old_c0,x
+        bne cp_undo
+        lda job_c1,x
+        cmp old_c1,x
+        bne cp_undo
+        lda job_ph,x
+        cmp old_ph,x
+        bne cp_undo
+        dex
+        bpl -
+cp_same rts
 
 cp_undo ldx #0                  ; put back what the last drawing's colours covered
 cu_job  cpx nold
@@ -966,8 +1026,10 @@ ca_job  cpx njobs
 +       stx pidx
         lda job_srclo,x
         sta src
+        sta old_srclo,x
         lda job_srchi,x
         sta src+1
+        sta old_srchi,x
         lda job_pw,x
         sta pw
         lda job_ph,x
@@ -1027,9 +1089,16 @@ ca_done lda njobs
         sta nold
         rts
 
-; A = screen row. Points cdst at colour RAM and csrc at the scene's colours for cx in that row.
+; A = screen row. Points cdst at COLBUF and csrc at the scene's colours for cx in
+; that row, and notes the row as changed.
 col_row tax
-        clc
+        cmp rmin
+        bcs +
+        sta rmin
++       cmp rmax
+        bcc +
+        sta rmax
++       clc
         lda rowlo,x
         adc cx
         sta cdst
@@ -1038,13 +1107,76 @@ col_row tax
         adc cxhi
         tax
         clc
-        adc #>COLRAM
+        adc #>COLBUF
         sta cdst+1
         txa
         clc
         adc #>SCENE_COLS
         sta csrc+1
         rts
+
+; col_copy runs straight after the flip: rows rmin..rmax of COLBUF go to colour
+; RAM, top to bottom. It takes about 510 cycles a row; the beam needs 8 lines a
+; row and starts some 60 lines behind, so it never catches up.
+col_copy
+        ldx rmin
+        cpx #25
+        bcc +
+        rts                     ; nothing changed
++       lda rowlo,x
+        sta cc_x
+        lda rowhi,x
+        sta cc_page
+        ldx rmax
+        inx
+        lda rowlo,x
+        sta cc_endlo
+        lda rowhi,x
+        sta cc_endpg
+cc_pg   clc
+        lda cc_page
+        adc #>COLBUF
+        sta cc_s0+2
+        sta cc_s1+2
+        sta cc_s2+2
+        sta cc_s3+2
+        clc
+        lda cc_page
+        adc #>COLRAM
+        sta cc_d0+2
+        sta cc_d1+2
+        sta cc_d2+2
+        sta cc_d3+2
+        ldy #0                  ; run to the end of this page ...
+        lda cc_page
+        cmp cc_endpg
+        bne +
+        ldy cc_endlo            ; ... or to where the changed rows end
++       sty cc_stop
+        ldx cc_x
+cc_loop
+cc_s0   lda COLBUF,x
+cc_d0   sta COLRAM,x
+cc_s1   lda COLBUF+1,x
+cc_d1   sta COLRAM+1,x
+cc_s2   lda COLBUF+2,x
+cc_d2   sta COLRAM+2,x
+cc_s3   lda COLBUF+3,x
+cc_d3   sta COLRAM+3,x
+        inx
+        inx
+        inx
+        inx
+        cpx cc_stop
+        bne cc_loop
+        lda cc_page
+        cmp cc_endpg
+        beq cc_out
+        inc cc_page
+        lda #0
+        sta cc_x
+        jmp cc_pg
+cc_out  rts
 
 ; ---- scenes ----------------------------------------------------------------
 ; A = scene number (1..). Unpacks it to SCENE_CODES / SCENE_COLS.
@@ -1464,7 +1596,7 @@ km_next clc
         bcc +
         inc kptr+1
 +       inx
-        bpl km_loop
+        bne km_loop
 km_done rts
 
 ; key-map entry: key, mode, register, value

@@ -59,8 +59,12 @@ const showB = `loop on
 0.4 mouth ee
 0.6 end
 `;
+// A long, quiet show: nothing can wrap or end while the clock is being measured.
+const showC = `0 mouth rest
+600 mouth mm
+`;
 const engine = new Uint8Array(fs.readFileSync(path.join(root, 'c64/engine.prg')));
-const { lib, shows, errors, blob, prg } = buildProject({ faces, scripts: [{ name: 'a', text: showA }, { name: 'b', text: showB }], engine });
+const { lib, shows, errors, blob, prg } = buildProject({ faces, scripts: [{ name: 'a', text: showA }, { name: 'b', text: showB }, { name: 'c', text: showC }], engine });
 if (errors.length) { console.error(errors); process.exit(1); }
 const out = path.join(root, 'dist/test.prg');
 fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -219,18 +223,27 @@ try {
   if (endRegs !== [...regsAt(shows[0].events, 1e9, lib)].join()) fail(`show 1 end state: [${endRegs}]`);
   await check('after show 1');
 
-  // the show clock against the frame counter
-  await vice.poke(ADDR.TRIG, [2]);          // looping show
+  // The show clock is counted in the interrupt: one frame's worth of milliseconds per frame.
+  // Measured on the long show, where nothing wraps, so the two readings must agree exactly.
+  await vice.poke(ADDR.TRIG, [3]);
   await frames(2);
-  // the show clock itself: counted in the interrupt, one frame's worth of ms per frame
   const clock = async () => { const n = await vice.peek(labels.now, 5), f = (await vice.peek(ADDR.FRAME, 2)).readUInt16LE(0); return [n.readUIntLE(2, 3) + n.readUInt16LE(0) / 65536, f]; };
   const [c0, fa] = await clock();
   await frames(5);
   const [c1, fb] = await clock();
   const rate = (c1 - c0) / ((fb - fa) & 0xffff);
   console.log(`show clock: ${rate.toFixed(5)} ms per frame (a real ${pal ? 'PAL' : 'NTSC'} C64: ${frameMs})`);
-  if (c1 > c0 && Math.abs(rate - frameMs) > 0.001) fail('the show clock runs at the wrong speed');
+  if (!(Math.abs(rate - frameMs) < 0.001)) fail(`the show clock runs at the wrong speed: ${rate} ms per frame`);
+  checks++;
+  // the looping show keeps going round
+  await vice.poke(ADDR.TRIG, [2]);
+  await frames(2);
   const b = await vice.peek(ADDR.REG, 48);
+  // it comes round at its "end" time (0.6 s), not just after its last change (0.4 s)
+  let latest = 0;
+  for (let i = 0; i < 80; i++) { await frames(1); latest = Math.max(latest, (await vice.peek(ADDR.REG, 48)).readUIntLE(36, 3)); }
+  if (latest <= 520 || latest > 600 + 2 * frameMs) fail(`the looping show comes round at the wrong time: clock reached ${latest} ms of 600`);
+  checks++;
   await frames(600);
   if (!(b[34] & 1)) fail('the looping show stopped');
   if (b[35] !== 2) fail('show number is wrong');

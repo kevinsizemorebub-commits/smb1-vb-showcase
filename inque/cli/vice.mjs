@@ -9,9 +9,9 @@ export class Vice {
   constructor() { this.buf = Buffer.alloc(0); this.waiting = new Map(); this.nextId = 1; }
 
   /** Start x64sc (needs xvfb-run unless a display is available) and connect. */
-  static async launch(prg, { port = 6510, pal = false, warp = true, display = null } = {}) {
+  static async launch(prg, { port = 6510, pal = false, warp = true, display = null, extra = [] } = {}) {
     const args = ['-default', pal ? '-pal' : '-ntsc', '+sound', '-controlport1device', '1', '-binarymonitor', '-binarymonitoraddress', `ip4://127.0.0.1:${port}`,
-      '-autostartprgmode', '1', ...(warp ? ['-warp'] : []), prg];
+      '-autostartprgmode', '1', ...(warp ? ['-warp'] : []), ...extra, prg];
     const v = new Vice();
     v.proc = display
       ? spawn('x64sc', args, { stdio: 'ignore', env: { ...process.env, DISPLAY: display } })

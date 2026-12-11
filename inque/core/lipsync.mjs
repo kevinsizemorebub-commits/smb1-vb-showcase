@@ -11,11 +11,11 @@ function vowelShapes(group, after, atEnd, word) {
     case 'a': return magicE ? ['eh', 'ee'] : ['ah'];
     case 'ai': case 'ay': case 'ei': case 'ey': return atEnd && group === 'ey' ? ['ee'] : ['eh', 'ee'];
     case 'au': case 'aw': return ['oh'];
-    case 'e': return atEnd && word.length <= 3 && word !== 'the' ? ['ee'] : ['eh'];
+    case 'e': return atEnd && word.length <= 3 && word !== 'the' && !/[^aeiou]le$/.test(word) ? ['ee'] : ['eh'];
     case 'ee': case 'ea': case 'ie': return ['ee'];
     case 'eu': case 'ew': case 'ue': case 'ui': case 'eau': return ['oo'];
     case 'i': return word === 'i' || magicE || after.startsWith('gh') || after.startsWith('nd') ? ['ah', 'ee'] : ['ee'];
-    case 'o': return atEnd && word.length <= 2 && word !== 'go' && word !== 'no' && word !== 'so' ? ['oo'] : ['oh'];
+    case 'o': return atEnd && word.length === 2 && word !== 'go' && word !== 'no' && word !== 'so' ? ['oo'] : ['oh'];
     case 'oo': return ['oo'];
     case 'ou': case 'ow': return atEnd && group === 'ow' ? ['oh'] : ['ah', 'oo'];
     case 'oi': case 'oy': return ['oh', 'ee'];
@@ -39,19 +39,23 @@ heart:ah|world:eh|girl:eh|were:eh|where:eh|there:eh|their:eh|what:ah|was:ah|want
 walk:oh|talk:oh|know:oh|baby:eh>ee ee|maybe:eh>ee ee|lady:eh>ee ee|away:ah eh>ee|today:oo eh>ee|again:ah eh|joy:oh>ee|boy:oh>ee|toy:oh>ee
 mother:ah eh|brother:ah eh|other:ah eh|another:ah ah eh|wonder:ah eh|wonderful:ah eh ah|nothing:ah ee|something:ah ee|hey:eh>ee|yeah:eh
 oh:oh|ooh:oo|ah:ah|la:ah|na:ah|da:ah|ho:oh|ha:ah|christmas:ee ah|santa:ah ah|every:eh ee|everything:eh ee ee|everyone:eh ee ah
-only:oh ee|over:oh eh|ever:eh eh|never:eh eh|little:ee eh|jingle:ee eh|i:ah>ee|im:ah>ee|ill:ah>ee|ive:ah>ee|id:ah>ee|my:ah>ee|by:ah>ee
+tonight:oo ah>ee|gloria:oh ee ah|silent:ah>ee eh|holy:oh ee|merry:eh ee|only:oh ee|over:oh eh|ever:eh eh|never:eh eh|little:ee eh|jingle:ee eh|i:ah>ee|im:ah>ee|ill:ah>ee|ive:ah>ee|id:ah>ee|my:ah>ee|by:ah>ee
 `.trim().split(/[|\n]/)) { const [w, v] = line.split(':'); WORDS[w] = v.split(' ').map(x => x.split('>')); }
 
 /** A word -> syllables: [{ onset, shapes, coda }]. Hyphens force the breaks ("jin-gle"). */
 export function syllables(word) {
   const out = [];
   const whole = word.toLowerCase().replace(/[^a-z]/g, '');
-  const known = !word.includes('-') && (WORDS[whole] || (whole.endsWith('s') && WORDS[whole.slice(0, -1)]));
+  const pieces = word.split('-').filter(Boolean).length;
+  let known = WORDS[whole] || (whole.endsWith('s') && WORDS[whole.slice(0, -1)]);
+  if (known && pieces > 1 && known.length !== pieces) known = null;     // the writer split it differently: go by spelling
   if (known) {
     const lead = /^[^aeiou]*/.exec(whole)[0], tail = /[^aeiouy]*$/.exec(whole)[0];
     return known.map((shapes, n) => ({ onset: n === 0 && lead !== whole ? lead : '', shapes, coda: n === known.length - 1 ? tail : '' }));
   }
-  for (const piece of word.toLowerCase().split('-').filter(Boolean)) {
+  const LONG = { a: ['eh', 'ee'], e: ['ee'], i: ['ah', 'ee'], o: ['oh'], u: ['oo'], y: ['ee'] };
+  const list = word.toLowerCase().split('-').filter(Boolean);
+  for (const [pi, piece] of list.entries()) {
     const w = piece.replace(/[^a-z']/g, '').replace(/'/g, '');
     if (!w) continue;
     const groups = [];                               // alternating consonant / vowel runs
@@ -74,7 +78,10 @@ export function syllables(word) {
       const afterAll = groups.slice(gi + 1).map(g => g.s).join('');
       const lastSyl = n === vowelIdx.length - 1;
       const coda = lastSyl ? afterAll.replace(/e$/, '') : '';
-      out.push({ onset: before, shapes: vowelShapes(groups[gi].s, afterAll, lastSyl && afterAll === '', w), coda });
+      let shapes = vowelShapes(groups[gi].s, afterAll, lastSyl && afterAll === '', w);
+      // in a word the writer split with hyphens, a piece ending in its vowel says the vowel's name: si-lent, ho-ly, ba-by
+      if (list.length > 1 && lastSyl && afterAll === '' && LONG[groups[gi].s] && (pi < list.length - 1 || groups[gi].s === 'y')) shapes = LONG[groups[gi].s];
+      out.push({ onset: before, shapes, coda });
     });
   }
   return out;

@@ -1,0 +1,15 @@
+{
+  "name": "inque",
+  "version": "0.1.0",
+  "description": "INQUE: a live animated face for a real Commodore 64",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node cli/inque.mjs build",
+    "studio": "node tools/build-studio.mjs",
+    "test": "node tests/trlink.test.mjs && node tests/engine.test.mjs && node tests/engine.test.mjs --pal && node tests/flicker.test.mjs && node tests/flicker.test.mjs --pal && node tests/keys.test.mjs && node tests/disk.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0"
+  }
+}

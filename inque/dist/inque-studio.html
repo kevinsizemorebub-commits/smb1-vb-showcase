@@ -1,0 +1,3323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>INQUE Studio</title>
+<meta name="claude:search" content="INQUE Studio is an animation desk for a pixel-art robot face that runs on a real Commodore 64. You load a song, perform mouth shapes and expressions by hand or tap along to lyrics, edit the timed show script, and export a C64 program. Dark control-desk look with a CRT monitor preview in cyan and purple. Also a lip-sync editor, puppet controller and chiptune-era face animator.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a control desk. The monitor and transport stay put on the left
+   (top on a phone); the tools change on the right. One dark world, like the
+   room around a 1702 monitor, lit by the two colours of INQUE's face. */
+:root {
+  color-scheme: dark;
+  --ink: #0d0c18;            /* the room */
+  --desk: #17162a;           /* panels */
+  --rail: #24223f;           /* raised controls */
+  --line: #37345c;           /* edges */
+  --text: #e6e3f4;
+  --muted: #9d98bd;
+  --eye: #6fd6cf;            /* INQUE's cyan: the main action colour */
+  --mouth: #b783d6;          /* INQUE's lavender: second voice */
+  --tally: #f0b04a;          /* recording, warnings */
+  --bad: #ff7d7d;
+  --font-display: "Chakra Petch", "Avenir Next Condensed", "Trebuchet MS", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 6px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--ink); color: var(--text); font: 15px/1.45 var(--font-body); -webkit-text-size-adjust: 100%; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.02em; margin: 0; text-wrap: balance; }
+h1 { font-size: 19px; text-transform: uppercase; letter-spacing: 0.12em; }
+h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-top: 18px; }
+p { margin: 0; }
+[hidden] { display: none !important; }
+
+.top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--desk);
+  --claude-color: var(--text); --claude-background: var(--rail); --claude-radius: 6px; --claude-font-family: var(--font-body); }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.brand-mark { width: 26px; height: 16px; flex: none; background:
+  linear-gradient(var(--eye), var(--eye)) 2px 3px / 8px 5px no-repeat,
+  linear-gradient(var(--eye), var(--eye)) 16px 3px / 8px 5px no-repeat,
+  linear-gradient(var(--mouth), var(--mouth)) 7px 11px / 12px 3px no-repeat, #000; border-radius: 3px; }
+.chip { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 2px 10px; white-space: nowrap; }
+.chip.warn { color: var(--tally); border-color: var(--tally); }
+
+.desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; max-width: 1180px; margin: 0 auto; }
+@media (min-width: 900px) {
+  .desk { grid-template-columns: minmax(340px, 460px) minmax(0, 1fr); align-items: start; }
+  .stage-col { position: sticky; top: 12px; }
+}
+.stage-col, .work-col, .live { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+/* On a phone the face and the transport stay in view while the tools scroll under them. */
+@media (max-width: 899px) {
+  .stage-col { display: contents; }
+  .live { position: sticky; top: 0; z-index: 5; background: var(--ink); margin: 0 -16px; padding: 8px 16px 10px; border-bottom: 1px solid var(--line); gap: 8px; }
+  .live .monitor { padding: 8px 8px 2px; align-self: center; width: min(100%, calc(27vh * 96 / 66 + 16px)); }
+  .live .monitor-foot { font-size: 10px; padding-top: 4px; }
+  [role="tab"] { padding: 10px 8px; font-size: 12px; letter-spacing: 0.05em; }
+}
+
+.monitor { background: linear-gradient(#3a3742, #2a2831); border: 1px solid #4a4656; border-radius: 12px; padding: 12px 12px 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+.monitor canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 10px / 14px; background: #000; }
+.monitor-foot { display: flex; justify-content: space-between; gap: 8px; font: 500 11px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: #8e8a9c; padding: 6px 2px 2px; }
+#monitor-note { color: var(--tally); }
+
+.transport { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.clock { margin-left: auto; font: 500 22px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--eye); }
+.row { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.grow { flex: 1 1 140px; min-width: 0; }
+
+.btn { font: 600 13px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text); background: var(--rail);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 9px 12px; min-height: 40px; cursor: pointer; touch-action: manipulation; }
+.btn:hover { border-color: var(--muted); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, .pad:focus-visible, [role="tab"]:focus-visible { outline: 2px solid var(--eye); outline-offset: 2px; }
+.btn-main { background: var(--eye); border-color: var(--eye); color: #06221f; }
+.btn-rec[aria-pressed="true"] { background: var(--tally); border-color: var(--tally); color: #2a1a00; }
+.btn[aria-pressed="true"]:not(.btn-rec) { border-color: var(--eye); color: var(--eye); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.file-btn { position: relative; display: inline-flex; align-items: center; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.hint { color: var(--muted); font-size: 13px; }
+.lede { color: var(--text); max-width: 62ch; }
+
+.strip { display: block; width: 100%; background: var(--desk); border: 1px solid var(--line); border-radius: var(--radius); touch-action: none; cursor: ew-resize; }
+
+.field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.field > span { font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
+select, input, textarea { font: 15px var(--font-body); color: var(--text); background: #0f0e1d; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; min-height: 40px; width: 100%; }
+textarea { resize: vertical; line-height: 1.4; }
+.code { font: 13px/1.5 var(--font-mono); white-space: pre; overflow: auto; tab-size: 8; }
+.ref { background: #0f0e1d; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; margin: 8px 0 0; max-height: 320px; }
+
+.tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+[role="tab"] { font: 600 13px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: none; border: 0;
+  border-bottom: 3px solid transparent; padding: 10px 12px; cursor: pointer; white-space: nowrap; }
+[role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--mouth); }
+.panel { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; min-width: 0; }
+
+.group { display: flex; flex-direction: column; gap: 6px; }
+.group-head { display: flex; align-items: baseline; gap: 8px; }
+.group-head h2 { margin: 0; }
+.group-head .hint { font-size: 12px; }
+.pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.pad { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 5px 5px 4px; background: var(--rail); border: 1px solid var(--line); border-radius: var(--radius);
+  color: var(--text); font: 500 12px var(--font-mono); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pad canvas { width: 100%; height: auto; image-rendering: pixelated; background: #000; border-radius: 3px; pointer-events: none; }
+.pad span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; pointer-events: none; }
+.pad.on, .pad:active { border-color: var(--eye); box-shadow: inset 0 0 0 1px var(--eye); }
+.pad.word { justify-content: center; min-height: 44px; font: 600 11.5px/1.2 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.pad.word span { white-space: normal; overflow: visible; }
+.pad kbd { position: absolute; }
+.pad { position: relative; }
+.pad .key { position: absolute; top: 3px; right: 4px; font: 500 10px var(--font-mono); color: var(--tally); background: rgba(0, 0, 0, 0.65); padding: 0 3px; border-radius: 2px; }
+
+.tapper { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--desk); border: 1px solid var(--line); border-radius: var(--radius); }
+.tap-now { font: 600 20px var(--font-display); color: var(--eye); min-height: 28px; overflow-wrap: anywhere; }
+.tap-next { color: var(--muted); font-size: 14px; min-height: 20px; overflow-wrap: anywhere; }
+.tap-btn { min-height: 84px; font-size: 16px; background: var(--mouth); border-color: var(--mouth); color: #1d0b29; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tap-btn.down { background: var(--tally); border-color: var(--tally); }
+
+.errors { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; color: var(--bad); font-size: 13px; }
+.errors button { all: unset; cursor: pointer; }
+.errors button:hover { text-decoration: underline; }
+.errors .ok { color: var(--muted); }
+.more { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; }
+.more[open] { display: flex; flex-direction: column; gap: 10px; }
+.more summary { cursor: pointer; font: 600 13px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+.editor-wrap { overflow: auto; max-height: 60vh; border: 1px solid var(--line); border-radius: var(--radius); background: #000; }
+.editor { display: block; touch-action: none; cursor: crosshair; image-rendering: pixelated; }
+.palette { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatch { width: 40px; height: 40px; border-radius: var(--radius); border: 2px solid var(--line); cursor: pointer; display: grid; place-items: center; font: 500 11px var(--font-mono); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.swatch[aria-checked="true"] { border-color: var(--text); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--eye); }
+
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; max-width: 62ch; }
+.plain kbd, .lede kbd { font: 500 12px var(--font-mono); background: var(--rail); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+
+.dialog { position: fixed; inset: 0; background: rgba(5, 4, 12, 0.7); display: grid; place-items: center; padding: 16px; z-index: 20; }
+.dialog-box { background: var(--desk); border: 1px solid var(--line); border-radius: 10px; padding: 16px; width: min(420px, 100%); display: flex; flex-direction: column; gap: 12px; }
+.toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--text); color: var(--ink); padding: 9px 14px; border-radius: 99px; font-size: 14px; z-index: 30; max-width: calc(100% - 32px); }
+@media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
+
+</style>
+</head>
+<body>
+<claude-header class="top">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <h1>INQUE Studio</h1>
+  </div>
+  <span class="chip" id="save-chip">Saved on this device</span>
+</claude-header>
+
+<main class="desk">
+  <section class="stage-col" aria-label="Preview and playback">
+    <div class="live">
+      <div class="monitor">
+        <canvas id="stage" width="96" height="66" aria-label="What the Commodore 64 screen shows"></canvas>
+        <div class="monitor-foot"><span>C64 screen, 80 &times; 50</span><span id="monitor-note"></span></div>
+      </div>
+      <div class="transport">
+        <button type="button" id="play" class="btn btn-main">Play</button>
+        <button type="button" id="rec" class="btn btn-rec" aria-pressed="false">Record</button>
+        <button type="button" id="rewind" class="btn">Start</button>
+        <output id="clock" class="clock">0:00.00</output>
+      </div>
+    </div>
+
+    <canvas id="detail" class="strip strip-detail" height="132" aria-label="The next few seconds of the show"></canvas>
+    <canvas id="overview" class="strip strip-overview" height="34" aria-label="Whole show. Tap to jump."></canvas>
+
+    <div class="row">
+      <label class="field grow"><span>Show</span>
+        <select id="show-select"></select>
+      </label>
+      <button type="button" id="show-new" class="btn">New</button>
+      <button type="button" id="show-rename" class="btn">Rename</button>
+    </div>
+    <div class="row">
+      <label class="btn file-btn"><span id="song-label">Choose the song file</span>
+        <input type="file" id="song" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.flac,.mp4">
+      </label>
+      <span class="hint" id="song-hint">Stays on this device. Without a song the clock still runs.</span>
+    </div>
+    <audio id="audio" preload="auto"></audio>
+  </section>
+
+  <section class="work-col">
+    <nav class="tabs" role="tablist" aria-label="Tools">
+      <button type="button" role="tab" data-tab="perform" aria-selected="true">Perform</button>
+      <button type="button" role="tab" data-tab="words" aria-selected="false">Lyrics</button>
+      <button type="button" role="tab" data-tab="script" aria-selected="false">Script</button>
+      <button type="button" role="tab" data-tab="draw" aria-selected="false">Drawings</button>
+      <button type="button" role="tab" data-tab="ai" aria-selected="false">AI</button>
+      <button type="button" role="tab" data-tab="c64" aria-selected="false">C64</button>
+    </nav>
+
+    <div class="panel" id="tab-perform" role="tabpanel">
+      <p class="lede">Tap a pad to change the face. Hold a mouth pad for as long as the sound lasts. With <b>Record</b> on, everything you do is written into the script at the song's time.</p>
+      <div class="row"><button type="button" id="reset-face" class="btn">Back to the script</button><span class="hint" id="manual-hint"></span></div>
+      <div id="pads"></div>
+    </div>
+
+    <div class="panel" id="tab-words" role="tabpanel" hidden>
+      <p class="lede">Type the lines INQUE sings, one sung phrase per line. Then play the song and hold the big button for as long as he sings each line. The mouth shapes are worked out from the words.</p>
+      <label class="field"><span>His lines</span>
+        <textarea id="lyrics" rows="7" spellcheck="false" placeholder="Jin-gle bells, jin-gle bells&#10;jin-gle all the way~"></textarea>
+      </label>
+      <p class="hint">A hyphen splits syllables (jin-gle). ~ holds a note longer. / is a short rest.</p>
+      <div class="tapper">
+        <div class="tap-lines"><div id="tap-now" class="tap-now">&nbsp;</div><div id="tap-next" class="tap-next">&nbsp;</div></div>
+        <button type="button" id="tap" class="btn tap-btn">Hold while he sings this line</button>
+        <div class="row">
+          <button type="button" id="tap-undo" class="btn">Undo last line</button>
+          <button type="button" id="tap-skip" class="btn">Skip line</button>
+          <button type="button" id="tap-restart" class="btn">First line</button>
+        </div>
+      </div>
+      <details class="more">
+        <summary>No words? Make mouths from the sound instead</summary>
+        <p class="hint">Works on a stretch where his voice is the loudest thing. It follows loudness, so it is rougher than lyrics.</p>
+        <div class="row">
+          <label class="field"><span>From</span><input id="auto-from" inputmode="decimal" placeholder="0:12.0"></label>
+          <label class="field"><span>To</span><input id="auto-to" inputmode="decimal" placeholder="0:20.0"></label>
+          <button type="button" id="auto-go" class="btn">Add mouths</button>
+        </div>
+        <p class="hint" id="auto-note"></p>
+      </details>
+    </div>
+
+    <div class="panel" id="tab-script" role="tabpanel" hidden>
+      <p class="lede">The show is plain text: a time, then what happens. Edit it here, or paste what an AI wrote.</p>
+      <textarea id="script" class="code" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <ul id="errors" class="errors" aria-live="polite"></ul>
+      <div class="row">
+        <button type="button" id="sort" class="btn">Sort by time</button>
+        <button type="button" id="save-script" class="btn" hidden>Save as a file</button>
+        <button type="button" id="copy-script" class="btn">Copy</button>
+        <label class="btn file-btn">Open a file<input type="file" id="open-script" accept=".show,.txt,text/plain"></label>
+      </div>
+      <details class="more">
+        <summary>How to write a line</summary>
+        <pre class="code ref" id="ref"></pre>
+      </details>
+    </div>
+
+    <div class="panel" id="tab-draw" role="tabpanel" hidden>
+      <p class="lede">Every mouth, eye, brow, prop and scene is a small drawing. Pick one and repaint it, or save it under a new name to make a new one.</p>
+      <div class="row">
+        <label class="field"><span>Kind</span><select id="draw-kind"><option value="mouth">Mouth</option><option value="eye">Eye</option><option value="brow">Brow</option><option value="prop">Prop</option><option value="scene">Scene</option></select></label>
+        <label class="field grow"><span>Drawing</span><select id="draw-name"></select></label>
+      </div>
+      <div class="editor-wrap"><canvas id="editor" class="editor"></canvas></div>
+      <div id="palette" class="palette" role="radiogroup" aria-label="Paint colour"></div>
+      <div class="row">
+        <button type="button" id="draw-save" class="btn btn-main">Keep this drawing</button>
+        <label class="field grow"><span>or keep as a new one called</span><input id="draw-newname" placeholder="aah2" autocapitalize="off"></label>
+        <button type="button" id="draw-saveas" class="btn">Add</button>
+      </div>
+      <p class="hint" id="draw-note">Eyes and brows are drawn for the left side; the right side is its mirror image.</p>
+      <details class="more">
+        <summary>The whole library as text</summary>
+        <p class="hint">Poses, props, scenes, expressions and C64 keys. An AI can write new ones in this format.</p>
+        <textarea id="face-text" class="code" rows="14" spellcheck="false" autocapitalize="off"></textarea>
+        <div class="row"><button type="button" id="face-apply" class="btn">Use this text</button><button type="button" id="face-reset" class="btn">Back to the built-in library</button></div>
+        <p class="errors" id="face-error"></p>
+      </details>
+    </div>
+
+    <div class="panel" id="tab-ai" role="tabpanel" hidden>
+      <p class="lede">Any AI can animate INQUE if it knows the script format and which poses exist. The brief below tells it everything, including your current script.</p>
+      <div id="ask-box" hidden>
+        <label class="field"><span>Ask Claude for changes</span>
+          <textarea id="ask" rows="3" placeholder="Make him glance at Barbara on every 'you', and look surprised at 0:42."></textarea>
+        </label>
+        <div class="row"><button type="button" id="ask-go" class="btn btn-main">Ask Claude</button><span class="hint" id="ask-note"></span></div>
+        <textarea id="ask-out" class="code" rows="8" spellcheck="false" hidden></textarea>
+        <div class="row" id="ask-actions" hidden>
+          <button type="button" id="ask-add" class="btn">Add these lines to the script</button>
+          <button type="button" id="ask-replace" class="btn">Replace the script with this</button>
+        </div>
+      </div>
+      <label class="field"><span>Brief for any other AI</span>
+        <textarea id="brief" class="code" rows="10" readonly></textarea>
+      </label>
+      <div class="row"><button type="button" id="brief-copy" class="btn">Copy the brief</button><span class="hint">Paste its answer into the Script tab.</span></div>
+    </div>
+
+    <div class="panel" id="tab-c64" role="tabpanel" hidden>
+      <p class="lede">One program holds the face, every drawing and all your shows.</p>
+      <dl class="facts" id="facts"></dl>
+      <div class="row">
+        <button type="button" id="dl-zip" class="btn btn-main" hidden>Save for the C64 (.zip)</button>
+        <button type="button" id="dl-prg" class="btn btn-main" hidden>Save inque.prg</button>
+        <button type="button" id="dl-d64" class="btn" hidden>Save inque.d64 disk</button>
+      </div>
+      <p class="hint" id="dl-note"></p>
+      <h2>On the C64</h2>
+      <ul class="plain" id="c64-keys"></ul>
+      <h2>Straight from this computer</h2>
+      <div id="serial-box">
+        <p class="hint" id="serial-note"></p>
+        <div class="row">
+          <button type="button" id="tr-connect" class="btn" hidden>Connect the TeensyROM</button>
+          <button type="button" id="tr-send" class="btn" hidden>Send the program</button>
+          <button type="button" id="tr-live" class="btn" aria-pressed="false" hidden>Mirror this preview on the C64</button>
+        </div>
+        <p class="hint" id="tr-status"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="dialog" id="dialog" hidden>
+  <form class="dialog-box" id="dialog-form">
+    <label class="field"><span id="dialog-label">Name</span><input id="dialog-input" autocomplete="off"></label>
+    <div class="row"><button type="submit" class="btn btn-main">OK</button><button type="button" class="btn" id="dialog-cancel">Cancel</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+(() => {
+  // studio/assets.gen.mjs
+  var ENGINE = "AQgLCOoHnjIwNjQAAAAAAAB42KL/mqk1hQGpf40N3I0N3a0N3K0N3akAjRrQjRXQqTSN/v+pCY3//6mXjfr/qQmN+/+iAIqdAAKdAAOdAASdAAXo0PGiA70AIN0sCfAIqQKNINBMZAjKEO0gmAkg1AmiGr0WIJ1AA8oQ96IDvTAJnWgDyhD3rUQghSKtRSCFI61IIIUkrUkghSWpAY0IAqmnjRQCqTyNEAKtAt0JA40C3a0A3Sn8jQDdIDYKICIKqQkgSgqpAY0CBKkCjRjQqRiNFtCtVwONIdCtWAONItCtWQONI9CtWgONINCpG40R0Kn/jQLcqQCNA9yp+40S0KkBjRrQDhnQWK0AAvD7qQCNAAIg9hIg/RAghREgDhIgTxIg0QqQ4iACC0wICUlOUURJTlExSA4Z0K0BAvAjrQICjRjQrQMCjSHQrQQCjSLQrQUCjSPQrQYCjSDQqQCNAQLuAALuYAPQA+5hA60JAvAmGK0dAm0aAo0dAq0eAm0bAo0eAq0fAm0cAo0fApAI7iAC0APuIQJoQK0S0M0S0PD7MPbJIJAIqUai86AT0BzJBvANqSCNYgOpOKJloBDQC6kQjWIDqRKit6AQjRoCjhsCjBwCYKkAhQKpyIUDogCKSkpKSqi5DQqgA5ECiBD7iikPqLkNCqAHkQKIwAPQ+RilAmkIhQKQAuYD6NDSYAAFCg9QVVpfoKWqr/D1+v+tBwLQFKkAovqd/8Od+cSd88Wd7cbK0PFgqQCi+p3/v535wJ3zwZ3twsrQ8WCi+p3/15352J3z2Z3t2srQ8WCtBwLQHqL6vf/fnf/DvfngnfnEvfPhnfPFve3ine3GytDlYKL6vf/fnf+/vfngnfnAvfPhnfPBve3ine3CytDlYAAoUHigyPAYQGiQuOAIMFiAqND4IEhwmMDoAAAAAAAAAAEBAQEBAQICAgICAgIDAwMDAwOtCALQHKIavUAD3TgC0BLKEPWtEgLNEwLQB60XAtACGGCpAI0IAo0XAq0SAo0TAjhgrQEC0PuiGr1AA51TAp04AsoQ9KLErQcC8AKiwIYdqQCNAAStaALwMc0JIPACsCrNCwLwC40LAiBgEKkBjQIEIFwKogO9DAKdAwLKEPetaQIpDMkI8CpM6AutCwLwCqkAjQsCqQGNAgQgHQqiA71qAp0DAsoQ961pAikE8ANM6AuiAIYevJ8MuQAghQy5ASCFDbykDLkAIBhtWAK8qQwwBBh5UwKFErykDLkBIBhtWQK8rgwwBBh5UwKFE7yzDLlTAry4DNkFILAWwAHQD6wSAvAKqLEiSpiQA60LICC9DKYe6OAF0JytPiCFDK0/IIUNogCGHr1fAvAqzQggsCVIqL1gAoUSvWEChROxJEqQEBilEm1YAoUSGKUTbVkChRNoIL0Mph7o6OjgCdDGrWkCSpBEohe9vALJMrA4SoUVqQAqCoUQvaQCyVCwKEqFFKUQaQCouZsMhRCkFRi5nQplFIUGubcKZR2FB6AAsQbQBKUQkQbKEL6tBwJJAY0HAvAEqRLQAqkCjQICIOoNqQGNAQKtAQLQ+0zQD8AwDAM6PDY4NAwOEBIU//8ICP8KCwkJBwMEAQIAAgIBAQCFEKkAhREGECYRBhAmEQYQJhGlEykBCoUYpRIpAQUYChhlEIUQkALmERilDGUQhQKlDWURhQOgALEChQTIsQKFBaACsQTQAWCFFsixBIUXyLEEhRulEsmAahigAHEEhRSlE8mAahjIcQSFFakAhRiFHKUUEAzGHEn/GGkBhRhMQw3JKJABYKkoOOUUxRaQAqUWhRmlGMUZkAFgGKUEaQWFBJAC5gWlG0qQN64ABOAIsDClBJ0KBKUFnRIEpRadGgSlF50iBKUUnSoEpRydMgSlFZ06BKUYnUIEpRmdSgTuAASpAIUapRUYZRowJ8kZkAFgqhi9nQplFIUGvbcKZRwYZR2FB6QYsQTwBBEGkQbIxBnQ86UbSqUWkAEKGGUEhQSQAuYF5hqlGsUX0Llgqf+NAwSpAI0EBK0CBPBfqQCNAgSNAQSNAwSpGI0EBKIArQsC8Cm9AOSdAOjo0Pe9AOWdAOno0Pe9AOadAOro0Pe9AOedAOvo4OjQ9UwID6kJnQDo6ND6nQDp6ND6nQDq6ND6nQDr6ODo0PhMCA+uAATsAQTQR8owQ70KBN1SBNA8vRIE3VoE0DS9KgTdagTQLL0yBN1yBNAkvToE3XoE0By9QgTdggTQFL1KBN2KBNAMvSIE3WIE0ATKEL1gogDsAQTwWoYevWoEhRS9cgSFHL16BIUVvYIEhRi9igSFGb1iBIUXqQCFGqUVGGUaMCLJGbAmIKMPpBitCwLwC7EIkQrIxBnQ9/AJqQmRCsjEGdD55hqlGsUX0M+mHujQoaIA7AAE0ANMnA+GHr0KBIUEnVIEvRIEhQWdWgS9GgSFFr0iBIUXnWIEvSoEhRSdagS9MgSFHJ1yBL06BIUVnXoEvUIEhRidggS9SgSFGZ2KBKkAhRoYpQRlFoUEkALmBaUVGGUaMBTJGbAjIKMPpBixBPACkQrIxBnQ9RilBGUWhQSQAuYF5hqlGsUX0MemHuhMCg+tAASNAQRgqs0DBLADjQMEzQQEkAONBAQYvZ0KZRSFCoUIvbcKZRyqGGnohQuKGGnkhQlgrgME4BmQAWC9nQqNBQS9twqNBgSuBATovZ0KjQcEvbcKjQgEGK0GBGnojS0QjTMQjTkQjT8QGK0GBGnYjTAQjTYQjTwQjUIQoACtBgTNCATQA6wHBIwJBK4FBL0A6J0A2L0B6J0B2L0C6J0C2L0D6J0D2Ojo6OjsCQTQ360GBM0IBPAL7gYEqQCNBQRM9A9gOOkBCqitQCCFAq1BIIUDsQKFBMixAoUFoAOxBJkMAogQ+BilBGkEhQSQAuYFqQCFBqnghQcgoxCpAIUGqeSFB0yjEKnohSCpA4UhoACxBOYE0ALmBaowGOiGH7EEkQbmBNAC5gXmBtAC5gfK0O3wGyl/GGkChR+qsQTmBNAC5gWRBuYG0ALmB8rQ9TilIOUfhSClIekAhSEFINCvYK1bA80KAvAOjQoCKQ/wa80KIPADkAFgjWMDOOkBCqitQiCFDq1DIIUPsQ5IyLEOhQ9ohQ6pAI0JAo0dAo0eAo0nAq1cA40fAq1dA40gAq1eA40hAqkAjVwDjV0DjV4DoACxDo0lAsixDo0mAq1iAwkBjWIDqQGNCQJgqQCNCQKtYgMp/o1iA2CtCQLQAWB4rR8CjSICrSACjSMCrSECjSQCWK0iAo1kA60jAo1lA60kAo1mA60iAs0lAq0jAu0mAq0kAu0nArABYKACsQ7J//AyyRuwB6rIsQ6dQAMYpQ5pBIUOkALmD6AAGLEObSUCjSUCyLEObSYCjSYCkLfuJwJMsRHIsQ7QA0x3Ea1jA0wUEa1WAykC0ASNEgJgrREC8AvOEQLQBakAjRICYK1gAykD0PitEALwBM4QAmAg2xIpPxhpHo0QAqkGjRECqQGNEgJgrVYDSrAGqQCNFQJgrRUC0CKpAY0VAqIXIOoSnaQCINsSKT/JMpAC6TKdvALKEOnuFwJg7hYCrRYCKQPQTqIX/rwCikqQCq0WAikE8AP+vAK9vALJMpAOqQCdvAIg6hKdpAJM1BIg2xIpB9AZINsSMAy9pALJT7AN/qQC0Ai9pALwA96kAsoQt+4XAmCtFAJKkAJJuI0UAk1gA2Ag2xIpf8lQkALpUGCp/40A3K0B3En/qikQqPAQrRgC0AuMGAKpASAKEUwZE4wYAorwAWCiB70kFI0A3K0B3M0B3ND4Sf+dKALKEOqp/40A3KIHvSgC3TAC0ATKEPVgoge9KAKdMALKEPetRiCFJq1HIIUnogCgALEmyf/wQEgpB6i5LBSFEGhKSkqouSgCJRDwEL0ABdAYqQGdAAUgqBNMmRO9AAXwCKkAnQAFIAQUGKUmaQSFJpAC5ifo0LhgoAKxJoUQyLEmhRGgAbEm8DPJAfAZyQLwPskD8C+sVQPIzAkgkATwAqAAjFUDYKQQuW4C0Aa5QAOZiQK5bgIYaQGZbgKkEKURmUADYKQQuUADRRGZQANgpRFMChGgAbEmyQHQF8ixJqi5bgLwDjjpAZluAtAGuYkCmUADYP79+/fv379/AQIECBAgQIA=";
+  var FACES = ['# INQUE face library\n#\n# The C64 screen is treated as 80 x 50 chunky pixels. Art below is drawn one\n# character per pixel:\n#     .  empty            c  eye colour (cyan)       p  brow/mouth colour (purple)\n#     w  white   r  red   g  green   b  blue   y  yellow   k  black   t  cyan   v  purple\n# "scale 3" means every character is a 3 x 3 block, which gives INQUE his chunky\n# 26 x 16 look from the character sheet. Props and scenes may use scale=1 or scale=2.\n# A blank line ends a drawing. Edit freely: the studio and the C64 build both read this file.\n\ncanvas 80 50\nscale 3\ncolor bg black\ncolor a cyan\ncolor b purple\nborder black\n\n# Where each part sits (left, top) and how big its drawing box is, in chunky pixels.\npart browL  10  4  24  9\npart browR  46  4  24  9\npart eyeL   10 16  24 12\npart eyeR   46 16  24 12\npart mouth  22 31  36 15\n\n# ---------------------------------------------------------------- eyes ----\n# Drawn for the left eye (8 wide, 4 tall); the right eye is the mirror image\n# unless marked "same". "noblink" poses are left alone by the automatic blink.\n\npose eye open\ncccccccc\n.cc..cc.\n.cccccc.\n..cccc..\n\npose eye wide\n.cccccc.\nccc..ccc\nccc..ccc\n.cccccc.\n\npose eye closed noblink\n........\ncccccccc\n\npose eye happy noblink\n........\n..cccc..\n.cc..cc.\ncc....cc\n\npose eye serene noblink\n........\ncc....cc\n.cc..cc.\n..cccc..\n\npose eye sly\n........\ncccccccc\n.cc..cc.\n..cccc..\n\npose eye squint noblink\n........\ncccccccc\n..cccc..\n\npose eye lookl same\ncccccccc\n.c..ccc.\n.cccccc.\n..cccc..\n\npose eye lookr same\ncccccccc\n.ccc..c.\n.cccccc.\n..cccc..\n\npose eye down\ncccccccc\n.cccccc.\n.cc..cc.\n..cccc..\n\npose eye up\n.cc..cc.\ncccccccc\ncccccccc\n.cccccc.\n\npose eye heart noblink\n.cc..cc.\ncccccccc\n.cccccc.\n...cc...\n\npose eye dot\n........\n...cc...\n...cc...\n\npose eye dizzy noblink\ncc....cc\n..cccc..\n..cccc..\ncc....cc\n\n# --------------------------------------------------------------- brows ----\n# Drawn for the left brow (8 wide, 3 tall); the right brow is the mirror image.\n\npose brow neutral\n........\n..pppppp\nppp.....\n\npose brow raised\n..pppppp\nppp.....\n\npose brow arc\n..pppp..\npp....pp\n\npose brow flat\n........\npppppppp\n\npose brow angry\npp......\n.pppp...\n....pppp\n\npose brow sad\n.....ppp\n..pppp..\nppp.....\n\npose brow low\n........\nppp.....\n..pppppp\n\npose brow none\n\n# --------------------------------------------------------------- mouth ----\n# 12 wide, 5 tall.\n\npose mouth smile\n............\np..........p\n.pp......pp.\n...pppppp...\n\npose mouth rest\n............\n............\n...pppppp...\n\npose mouth mm\n............\n............\n..pppppppp..\n\npose mouth ee\n............\n.pppppppppp.\n.p........p.\n.pppppppppp.\n\npose mouth eh\n............\n..pppppppp..\n..ppp..ppp..\n...pppppp...\n\npose mouth ah\n.pppppppppp.\n.pppppppppp.\n..ppp..ppp..\n..ppp..ppp..\n...pppppp...\n\npose mouth big\npppppppppppp\npppppppppppp\n.ppp....ppp.\n.ppp....ppp.\n..pppppppp..\n\npose mouth oh\n....pppp....\n...pp..pp...\n...pp..pp...\n...pp..pp...\n....pppp....\n\npose mouth oo\n............\n.....pp.....\n....p..p....\n....p..p....\n.....pp.....\n\npose mouth fv\n............\n............\n..pppppppp..\n....pppp....\n\npose mouth l\n............\n..pppppppp..\n..p..pp..p..\n...pppppp...\n\npose mouth grin\np..........p\npppppppppppp\n.pppp..pppp.\n..pppppppp..\n\npose mouth smirk\n............\n..........p.\n........pp..\n..pppppp....\n\npose mouth frown\n............\n............\n...pppppp...\n.pp......pp.\np..........p\n\npose mouth tiny\n............\n............\n.....pp.....\n\npose mouth none\n\n# --------------------------------------------------------------- props ----\n# Extra pictures placed anywhere on the screen. Up to three show at once.\n# More props and the Christmas scenes live in xmas.face.\n\nprop note scale=2\n...ww\n...www\n...w.w\n...w\n.www\nwwww\n.ww\n\nprop heart scale=2\n.rr.rr.\nrrrrrrr\nrrrrrrr\n.rrrrr.\n..rrr..\n...r...\n\nprop star scale=2\n...y...\n...y...\nyyyyyyy\n.yyyyy.\n..yyy..\n.yy.yy.\n.y...y.\n\nprop zzz scale=2\nwwww\n..w.\n.w..\nwwww\n\nprop bang scale=2\nyy\nyy\nyy\nyy\n..\nyy\n\nprop quest scale=2\n.yyy.\ny...y\n...y.\n..y..\n.....\n..y..\n\n# --------------------------------------------------------- expressions ----\n# Shortcuts a show can call with "expr <name>".\n\nexpr neutral   eyes=open    brows=neutral mouth=rest   browy=0 look=0,0\nexpr happy     eyes=open    brows=raised  mouth=smile  browy=0 look=0,0\nexpr joy       eyes=happy   brows=raised  mouth=grin   browy=0 look=0,0\nexpr sly       eyel=sly eyer=open browl=low browr=raised mouth=smirk browy=0 look=0,0\nexpr surprised eyes=wide    brows=arc     mouth=oh     browy=-2 look=0,0\nexpr serene    eyes=serene  brows=raised  mouth=smile  browy=0 look=0,0\nexpr sad       eyes=down    brows=sad     mouth=frown  browy=0 look=0,0\nexpr angry     eyes=sly     brows=angry   mouth=frown  browy=1 look=0,0\nexpr love      eyes=heart   brows=raised  mouth=smile  browy=-1 look=0,0\nexpr dizzy     eyes=dizzy   brows=sad     mouth=oo     browy=0 look=0,0\nexpr sleepy    eyes=squint  brows=low     mouth=rest   browy=0 look=0,0\nexpr wink      eyel=closed eyer=open browl=low browr=raised mouth=smirk browy=0 look=0,0\n\n# Where he looks. These leave the mouth alone, so they work in the middle of a sung line.\n# INQUE stands to the LEFT of Barbara (as the audience sees them), so looking at her\n# means looking to the RIGHT of the screen. If they ever swap sides, change lookr to\n# lookl and 2 to -2 here and every "expr ather" in every show follows.\nexpr ather     eyes=lookr look=2,0\nexpr front     eyes=open  look=0,0\nexpr away      eyes=lookl look=-2,0\n\n# -------------------------------------------------------- C64 keyboard ----\n# "hold" keys act only while the key is down, like puppet strings.\n# Other keys switch and stay.\n\nkey A hold mouth=ah\nkey S hold mouth=oh\nkey D hold mouth=ee\nkey F hold mouth=oo\nkey G hold mouth=eh\nkey H hold mouth=mm\nkey J hold mouth=big\nkey K hold mouth=fv\nkey L hold mouth=l\nkey SPACE hold eyes=closed\nkey Z hold look=-3,0\nkey X hold look=3,0\nkey C hold browy=-2\nkey V hold browy=2\nkey 1 expr=neutral\nkey 2 expr=happy\nkey 3 expr=joy\nkey 4 expr=sly\nkey 5 expr=surprised\nkey 6 expr=serene\nkey 7 expr=sad\nkey 8 expr=angry\nkey 9 expr=love\nkey 0 expr=wink\nkey P expr=ather\nkey RETURN expr=front\nkey Q mouth=smile\nkey W mouth=rest\nkey E mouth=grin\nkey R mouth=smirk\nkey T mouth=frown\nkey F1 show=1\nkey F3 show=2\nkey F5 show=3\nkey F7 show=0\nkey N snow=toggle\nkey B autoblink=toggle\nkey M scene=next\nkey , scene=off\n\n# What INQUE looks like the moment the program starts.\ndefault eyes=open brows=neutral mouth=smile autoblink=on\n', '# Christmas props and scenes for INQUE.\n# Made by tools/make-xmas.mjs - edit freely, but running that tool again replaces this file.\n#\n# Drawing letters:  . empty   c colour A   p colour B\n#                   k black  w white  r red  t cyan  v purple  g green  b blue  y yellow\n# One 2x2 block of pixels can only hold ONE of the letters in the second row.\n\nprop flake scale=1\n....ww....\n.ww.ww.ww.\n.ww.ww.ww.\n...wwww...\nwwwwwwwwww\nwwwwwwwwww\n...wwww...\n.ww.ww.ww.\n.ww.ww.ww.\n....ww....\n\nprop holly scale=1\n..gggg....gggg..\ngggggggggggggggg\ngggggggggggggggg\n..ggggggrrgggg..\n..ggggrrrrrrgg..\n....ggrrrrrr....\n....ggggrrgg....\n......gggg......\n\nprop gift scale=1\n..yy....yy..\n..yyyyyyyy..\n....yyyy....\nrrrrrryyrrrr\nrrrrrryyrrrr\nyyyyyyyyyyyy\nyyyyyyyyyyyy\nrrrrrryyrrrr\nrrrrrryyrrrr\nrrrrrryyrrrr\nrrrrrryyrrrr\n\nprop cane scale=1\n..rrwwrr..\n..rrwwrr..\nww......ww\nww......ww\nrr......rr\nrr........\nww........\nww........\nrr........\nrr........\nww........\nww........\nrr........\nrr........\n\nprop bell scale=1\n....rrrr....\n..rrrrrrrr..\n....yyyy....\n..yyyyyyyy..\n..yyyyyyyy..\n..yyyyyyyy..\n..yyyyyyyy..\nyyyyyyyyyyyy\nyyyyyyyyyyyy\n....wwww....\n....wwww....\n\nprop minitree scale=1\n......yy......\n......yy......\n....gggggg....\n....gggggg....\n..gggggggggg..\n..ggrrgggggg..\n..gggggggggg..\n..gggggggggg..\ngggggggggggggg\nggggggggyygggg\ngggggggggggggg\ngggggggggggggg\n......rr......\n......rr......\n\nprop ornament scale=1\n....yy....\n....yy....\n..rrrrrr..\n..rrrrrr..\nrrwwrrrrrr\nrrwwrrrrrr\nrrrrrrrrrr\nrrrrrrrrrr\n..rrrrrr..\n..rrrrrr..\n\nprop candle scale=1\n..yy..\n..yy..\n..yy..\n..ww..\nrrrrrr\nrrrrrr\nrrrrrr\nrrrrrr\nrrrrrr\nrrrrrr\nrrrrrr\nrrrrrr\n\n# The Santa hat follows the face ("attach"). expr santa puts it on, expr nohat takes it off.\nprop santahat scale=1 attach\n..............rrrrrrrrrrrrrrrrrrrrrrrrrr\n.............rrrrrrrrrrrrrrrrrrrrrrrrrrr\n...........rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\n..........rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\n........rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\n.......rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\n......rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\n....rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\n...rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\n.rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\n.wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...wwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww.wwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww.wwwwww\n.wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...wwww\n\n# A decorated tree on a snowy night.\nscene tree bg=blue a=green b=brown\n.......................................yy\n.......................................yy\n......................................yyyy\n....................................yyyyyyyy\ny.w.................................yyyyyyyy\n......................................yyyy\n.......................................yy.....................w\n.......................................cc\n......................................cccc\n.....................................cccccc\n........w...........................ccrrcccc................................y\n...................................cccrrccccc\n...................................cccccccccc\n..................................cccccccccccc\n........w...y....................cccccccccyyccc\n................................ccccccccccyycccc\n................w..............cccwwccccccccccccc\n..............................ccccwwcccccccccccccc\n................................cccccccccccccccc\n................................cccccccccccccccc\n...............................cccccccccccccrrccc\n..............................ccccccccccccccrrcccc\n.............................cccccccyyccccccccccccc\n............................ccccccccyycccccccccccccc\n............................cccccccccccccccccccccccc\n...........................cccccccccccccccccccccccccc\n....w.....................ccccrrccccccccwwccccccyycccc\n.........................cccccrrccccccccwwccccccyyccccc\n........................cccccccccccccccccccccccccccccccc\n...........................cccccccccccccccccccccccccc\n..........................cccccccccccccccccccccccccccc\n.........................cccccccccccccccccccccccccccccc\n.........................cyyccccccrrccccccyyccccccrrccc\n........................ccyyccccccrrccccccyyccccccrrcccc\n.......................cccccccccccccccccccccccccccccccccc\n......................cccccccccccccccccccccccccccccccccccc\n.....................crrccccccwwccccccrrccccccwwccccccyyccyyyyrrrryyyy\n....................ccrrccccccwwccccccrrccccccwwccccccyyccyyyyrrrryyyy\n..........rrrryyrrrrccccccccccccccccccccccccccccccccccccccrrrrrrrrrrrr\n..........rrrryyrrrrccccccccccccccccccccccccccccccccccccccrrrrrrrrrrrr\n..........yyyyyyyyyy.................pppppp...............yyyyrrrryyyy\n..........yyyyyyyyyy.................pppppp...............yyyyrrrryyyy\nwwww....wwrrrryyrrrr..wwww....wwww...pppppp.wwww....wwww..yyyyrrrryyyy....wwww\nwwww....wwrrrryyrrrr..wwww....wwww...pppppp.wwww....wwww..yyyyrrrryyyy....wwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwppppppwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\n\n# A snowman.\nscene snowman bg=blue a=white b=orange\n....................................kkkkkkkk..c\n....................................kkkkkkkk\n....................................rrrrrrrr\n....................................rrrrrrrr\n.........c...c..................kkkkkkkkkkkkkkkk.....................c...c\n................................kkkkkkkkkkkkkkkk\n................c.....................ccccc...................................c\n.....................................ccccccc\n....................................cckkcckkcc....................c\n...................................ccckkcckkcc\n...................................cccccpppppp\n...................................cccccpppppp\n......................p............ckckccckckc..........c.p\n.......................p............cccckcccc............p\n........................pp........rrrrrrrrrrrrrr.......pp\n......................pp..p.......rrrrrrrrrrrrrr......p..pp\n..c.................pp.c...pc........cccccccrrrr.....p.....pp\n............................p......cccccccccrrrr....p\n.............................pp...ccccccccccrrrr..pp\n...............................p..ccccccccccrrrr.p\n................................pccccccckkccrrrrp\n.................................ccccccckkccrrrr\n.........................c.c.....ccccccccccccccc\n.................................ccccccccccccccc\n..........c.......................cccccckkccccc.....................c\n..................................cccccckkccccc\n.................................c.ccccccccccc\n.................................ccccccccccccccc\n................................ccccccccccccccccc..................c........c\n................................ccccccccccccccccc\n..............................cccccccccckkcccccccc\n...............................ccccccccckkcccccccc\n....................c.........ccccccccccccccccccccc\n..............................ccccccccccccccccccccc\n..............................cccccccccckkccccccccc\n..............................cccccccccckkccccccccc\n...................c..........ccccccccccccccccccccc\n...............................ccccccccccccccccccc\n...............................ccccccccccccccccccc\n................................ccccccccccccccccc\n................................ccccccccccccccccc...................c\n.................................ccccccccccccccc\ncccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\ncccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\ncccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\ncccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\ncccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\ncccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\ncccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\ncccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\n\n# A big wrapped present.\nscene present bg=black a=red b=brown\n.\n.\n.\n.............................yyyyyy..........yyyyyy\n...........................yyyyyyyyyy......yyyyyyyyyy\n..........................yyyyyyyyyyyy....yyyyyyyyyyyy\n.........................yyyyy....yyyyyyyyyyyy....yyyyy\n.........................yyy........yyyyyyyy........yyy\n........................yyyy........yyyyyyyy........yyyy\n.........................yyy........yyyyyyyy........yyy\n....w....................yyyyy....yyyyyyyyyyyy....yyyyy\n.....w....................yyyyyyyyyyyyyyyyyyyyyyyyyyyy\n...........................yyyyyyyyyyyyyyyyyyyyyyyyyy\n.............................yyyyyy..yyyyyy..yyyyyy\n................ccccccccccccccccccccyyyyyyyycccccccccccccccccccc\n................ccccccccccccccccccccyyyyyyyycccccccccccccccccccc\n................ccccccccccccccccccccyyyyyyyycccccccccccccccccccc..............w\n................ccccccccccccccccccccyyyyyyyycccccccccccccccccccc...............w\n................ccccccccccccccccccccyyyyyyyycccccccccccccccccccc\n................ccccccccccccccccccccyyyyyyyycccccccccccccccccccc\n................ppppppppppppppppppppyyyyyyyypppppppppppppppppppp\n................ppppppppppppppppppppyyyyyyyypppppppppppppppppppp\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc............w\n....................ccccccccccccccccyyyyyyyycccccccccccccccc.............w\n....................yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n....................yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n....................yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n....................yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n....................ccccccccccccccccyyyyyyyycccccccccccccccc\n............................................................................w\n.............................................................................w\n..........w\n...........w\n\n# The words MERRY CHRISTMAS.\nscene merry bg=black\n..gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg\n..gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg\n....rr....yy....ww....tt....rr....yy....ww....tt....rr....yy....ww....tt....rr\n....rr....yy....ww....tt....rr....yy....ww....tt....rr....yy....ww....tt....rr\n....rr....yy....ww....tt....rr....yy....ww....tt....rr....yy....ww....tt....rr\n.\n.\n.\n..........rrr...rrr...ggggggggg...rrrrrr......gggggg......rrr...rrr\n..........rrr...rrr...ggggggggg...rrrrrr......gggggg......rrr...rrr\n..........rrr...rrr...ggggggggg...rrrrrr......gggggg......rrr...rrr\n..........rrrrrrrrr...ggg.........rrr...rrr...ggg...ggg...rrr...rrr\n..........rrrrrrrrr...ggg.........rrr...rrr...ggg...ggg...rrr...rrr\n..........rrrrrrrrr...ggg.........rrr...rrr...ggg...ggg...rrr...rrr\n..........rrrrrrrrr...gggggg......rrrrrr......gggggg.........rrr\n..........rrrrrrrrr...gggggg......rrrrrr......gggggg.........rrr\n..........rrrrrrrrr...gggggg......rrrrrr......gggggg.........rrr\n..........rrr...rrr...ggg.........rrr...rrr...ggg...ggg......rrr\n..........rrr...rrr...ggg.........rrr...rrr...ggg...ggg......rrr\n..........rrr...rrr...ggg.........rrr...rrr...ggg...ggg......rrr\n..........rrr...rrr...ggggggggg...rrr...rrr...ggg...ggg......rrr\n..........rrr...rrr...ggggggggg...rrr...rrr...ggg...ggg......rrr\n..........rrr...rrr...ggggggggg...rrr...rrr...ggg...ggg......rrr\n.\n.\n.\n.\n......gggg..rr..rr..gggg....rrrrrr....gggg..rrrrrr..gg..gg....rr......gggg\n......gggg..rr..rr..gggg....rrrrrr....gggg..rrrrrr..gg..gg....rr......gggg\n....gg......rr..rr..gg..gg....rr....gg........rr....gggggg..rr..rr..gg\n....gg......rr..rr..gg..gg....rr....gg........rr....gggggg..rr..rr..gg\n....gg......rrrrrr..gggg......rr......gg......rr....gggggg..rrrrrr....gg\n....gg......rrrrrr..gggg......rr......gg......rr....gggggg..rrrrrr....gg\n....gg......rr..rr..gg..gg....rr........gg....rr....gg..gg..rr..rr......gg\n....gg......rr..rr..gg..gg....rr........gg....rr....gg..gg..rr..rr......gg\n......gggg..rr..rr..gg..gg..rrrrrr..gggg......rr....gg..gg..rr..rr..gggg\n......gggg..rr..rr..gg..gg..rrrrrr..gggg......rr....gg..gg..rr..rr..gggg\n.\n.\n.\n........rrrr..............w.........w...w...........................rrrr\n........rrrr........................................................rrrr\n....ggggrrrrgggg................................................ggggrrrrgggg\n..ggggggrrrrgggggg............................................ggggggrrrrgggggg\n..gggggggggggggggg..w...........w...w.........................gggggggggggggggg\n..gggggggggggggggg............................................gggggggggggggggg\n....ggggg..ggggg..........w.....w.............w.w...............ggggg..ggggg\n.\n................................w\n.\n\n# HO HO HO.\nscene hohoho bg=red border=red\n..........................w\n.\n..wwww....wwww........wwww..................................................w\n..wwww....wwww........wwww\n..wwww....wwww........wwww\n..wwww....wwww........wwww\n..wwww....wwww....wwww....wwww......................w\n..wwww....wwww....wwww....wwww\n..wwww....wwww....wwww....wwww..............................................w\n..wwww....wwww....wwww....wwww\n..wwwwwwwwwwww....wwww....wwww\n..wwwwwwwwwwww....wwww....wwww\n..wwwwwwwwwwww....wwww....wwww\n..wwwwwwwwwwww....wwww....wwww\n..wwww..w.wwww....wwww....wwww\n..wwww....wwww....wwww....wwww\n..wwww....wwww....wwww....yyyy....yyyy........yyyy\n..wwww....wwww....wwww....yyyy....yyyy........yyyy\n..wwww....wwww........wwwwyyyy....yyyy........yyyy\n..wwww....wwww........wwwwyyyy....yyyy........yyyy\n..wwww....wwwww.......wwwwyyyy....yyyy....yyyy....yyyy................w\n..wwww....wwww........wwwwyyyy....yyyy....yyyy....yyyy\n..........................yyyy....yyyy....yyyy....yyyy....................w\n..........................yyyy....yyyy....yyyy....yyyy\n..........................yyyyyyyyyyyy....yyyy....yyyy\n..........................yyyyyyyyyyyy....yyyy....yyyy\n..........................yyyyyyyyyyyy....yyyy....yyyy........................w\n..........................yyyyyyyyyyyy....yyyy....yyyy\n..........................yyyy....yyyy....yyyy....yyyy\n..........................yyyy....yyyy....yyyy....yyyy\n..........................yyyy....yyyy....yyyy....wwww....wwww........wwww\n..........................yyyy....yyyy....yyyy....wwww....wwww........wwww\n..........................yyyy....yyyy........yyyywwww....wwww........wwww\n..........................yyyy....yyyy........yyyywwww....wwww........wwww\n..........................yyyy....yyyy........yyyywwww....wwww....wwww....wwww\n..........................yyyy....yyyy........yyyywwww....wwww....wwww....wwww\n..................................................wwwww...wwww....wwww....wwww\n..................................................wwww....wwww....wwww....wwww\n..................................................wwwwwwwwwwww....wwww....wwww\n..................................................wwwwwwwwwwww....wwww....wwww\n..................................................wwwwwwwwwwww....wwww....wwww\n..................................................wwwwwwwwwwww....wwww....wwww\n..................................................wwww....wwww....wwww....wwww\n..................................................wwww....wwww....wwww....wwww\n..................................................wwww....wwww....wwww....wwww\n..................................................wwww....wwww....wwww....wwww\n..................................................wwww....wwww........wwww\n..................................................wwww....wwww........wwww\n..................................................wwww....wwww........wwww\n..................................................wwww....wwww........wwww\n\n# A big star over snowy hills.\nscene starnight bg=blue a=green\n........................w..............yy\n.......................................yy\n.......................................yy...............w\n.......................................yy\n..........................w...........yyyy\n......................................yyyy\n..............................w.......yyyy....w\n......................................yyyy\n......................................yyyy............................w\n......................................yyyy\n....................................yyyyyyyy..........w\n....................................yyyyyyyy\n..............................yyyyyyyyyyyyyyyyyyyy......w\n..........................yyyyyyyyyyyyyyyyyyyyyyyyyyyy\n......w...w...............yyyyyyyyyyyyyyyyyyyyyyyyyyyy......................w\n..............................yyyyyyyyyyyyyyyyyyyy\n..............................y.....yyyyyyyy\n....................................yyyyyyyy\n..................y...................yyyy..................................w\n......................................yyyy\n..............y.......................yyyy\n......................................yyyy\n................................y.....yyyy\n......................................yyyy\nw.............w.......................yyy\n.......................................yy\n..w...................y................yy...............w.......y...........w\n.......................................yy\n............w...................y......yy.....w...................c\n.......................................yy.........................c\n............c...........w...............w.......................wccc\n............c....................................................ccc\n..w........ccc..............w...................................ccccc\n...........ccc..................................................ccccc\n....y.....ccccc.........c.w.......................w............ccccccc\n..........ccccc.........c..............wwww....................ccccccc\n.........ccccccc.......ccc...........wwwwwwww.................ccccccccc\n.........ccccccc.......ccc.........wwwwwwwwwwww...............ccccccccc\n........ccccccccc.....ccccc.......wwwwwwwwwwwwwww............ccccccccccc\n........ccccccccc.....ccccc......wwwwwwwwwwwwwwwww...........ccccccccccc\n.......ccccccccccc...ccccccc...wwwwwwwwwwwwwwwwwwwww........ccccccccccccc\n.......cccccccccccw..ccccccc..wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwccccccccccccc\nww.......wwwwwwwwwwwcccccccccwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\n\n# The next scenes leave the middle empty. Use them with the face on top:\n#     scene lights      then      faceover on\n\n# Fairy lights round the edge.\nscene lights\ngggg....gggg....gggg....gggg....gggg....gggg....gggg....gggg....gggg....gggg\n....gggg....gggg....gggg....gggg....gggg....gggg....gggg....gggg....gggg....gggg\n....rr......yy......ww......bb......rr......yy......ww......bb......rr......yy\n....rr......yy......ww......bb......rr......yy......ww......bb......rr......yy\n.\n.\n.\n.\nww............................................................................bb\nww............................................................................bb\nww............................................................................bb\nww............................................................................bb\n.\n.\n.\n.\nrr............................................................................yy\nrr............................................................................yy\nrr............................................................................yy\nrr............................................................................yy\n.\n.\n.\n.\nww............................................................................bb\nww............................................................................bb\nww............................................................................bb\nww............................................................................bb\n.\n.\n.\n.\nrr............................................................................yy\nrr............................................................................yy\nrr............................................................................yy\nrr............................................................................yy\n.\n.\n.\n.\nww............................................................................bb\nww............................................................................bb\nww............................................................................bb\nww............................................................................bb\n.\n.\n.\n.\n.\n.\n\n# Holly in the top corners, snow along the bottom.\nscene holly\n..gggg...gggg.......................................................gggg...gggg\nggggggggggggggg...................................................gggggggggggggg\nggggggrrggggggg...................................................ggggggrrgggggg\nggggggrrggggggg...................................................ggggggrrgggggg\n..ggrrrrrrggg.......................................................ggrrrrrrggg\n....rrrrrr............................................................rrrrrr\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\nww....ww..ww..ww....ww..ww..ww....ww..ww..ww....ww..ww..ww....ww..ww..ww....ww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\n\n# A candy-cane striped frame.\nscene candy\nwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrr\nwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrr\nww............................................................................ww\nww............................................................................ww\nrr............................................................................rr\nrr............................................................................rr\nrr............................................................................rr\nrr............................................................................rr\nww............................................................................ww\nww............................................................................ww\nww............................................................................ww\nww............................................................................ww\nrr............................................................................rr\nrr............................................................................rr\nrr............................................................................rr\nrr............................................................................rr\nww............................................................................ww\nww............................................................................ww\nww............................................................................ww\nww............................................................................ww\nrr............................................................................rr\nrr............................................................................rr\nrr............................................................................rr\nrr............................................................................rr\nww............................................................................ww\nww............................................................................ww\nww............................................................................ww\nww............................................................................ww\nrr............................................................................rr\nrr............................................................................rr\nrr............................................................................rr\nrr............................................................................rr\nww............................................................................ww\nww............................................................................ww\nww............................................................................ww\nww............................................................................ww\nrr............................................................................rr\nrr............................................................................rr\nrr............................................................................rr\nrr............................................................................rr\nww............................................................................ww\nww............................................................................ww\nww............................................................................ww\nww............................................................................ww\nrr............................................................................rr\nrr............................................................................rr\nrr............................................................................rr\nrr............................................................................rr\nwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrr\nwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrr\n\n# Santa hat on / off. The face moves down a little to make room.\nexpr santa face=0,5 prop3=santahat,16,-5\nexpr nohat face=0,0 prop3=off\n\n# C64 keys for the Christmas extras (the rest are in inque.face).\nkey Y expr=santa\nkey U expr=nohat\nkey O faceover=toggle\n'];
+  var SHOWS = [{ "name": "jingle demo", "text": '# INQUE sings a demo: the chorus of Jingle Bells (a carol old enough to be free\n# for anyone to use). There is no audio file for this one - it shows how a show\n# script reads. Replace it with the real song once the lyrics are timed.\n#\n#   time            what happens\n#   0:02.0          one moment (minutes:seconds)\n#   0:02.0-0:04.0   a stretch of time; afterwards things go back as they were\n#   +0.5            half a second after the line above\n#\ntitle Jingle Bells (demo)\n\n0:00.0  expr happy\n0:00.0  autoblink on\n0:00.5  expr santa\n0:01.2  expr ather                              # a glance at Barbara ...\n0:01.6  wiggle 2\n0:02.6  expr front                              # ... then back to the audience\n\n# The chorus. "sing" spreads the words over the stretch of time and picks mouth\n# shapes; a hyphen splits syllables, ~ holds a note, / is a short rest.\n0:03.0-0:05.0   sing Jin-gle bells,\n0:05.0-0:07.0   sing jin-gle bells,\n0:07.0-0:11.0   sing jin-gle all the way~ /\n0:03.0-0:11.0   bob 0.5 1\n\n0:09.0  brows raised\n0:11.0-0:13.0   sing Oh what fun it\n0:13.0-0:15.0   sing is to ride in a\n0:15.0-0:19.0   sing one horse o-pen sleigh~ hey!\n0:11.0-0:18.0   bob 0.5 1\n0:11.0  snow on\n0:13.0-0:16.0   expr ather                      # sing the middle of the line to her\n0:16.0-0:18.5   float 1 note 64 22 70 4\n0:18.0  expr joy\n0:18.6-0:19.4   nod 2\n\n0:19.5  expr happy\n0:20.0-0:22.0   sing Jin-gle bells,\n0:22.0-0:24.0   sing jin-gle bells,\n0:24.0-0:28.0   sing jin-gle all the way~ /\n0:20.0-0:28.0   bob 0.5 1\n0:24.0-0:27.0   float 2 star 4 30 8 6\n\n0:28.0-0:30.0   sing Oh what fun it\n0:30.0-0:32.0   sing is to ride in a\n0:32.0-0:36.5   sing one horse o-pen sleigh~~\n0:28.0-0:35.0   bob 0.5 1\n0:32.0  eyes happy\n0:34.0  brows raised\n\n# Take a bow, then a Christmas card.\n0:36.8  expr joy\n0:37.2  expr ather\n0:38.2  expr wink\n0:39.2-0:43.5   scene merry\n0:43.5  scene lights\n0:43.5  faceover on\n0:43.6  expr happy\n0:46.0  end\n' }, { "name": "attract", "text": "# Idle loop for when nobody is singing: INQUE looks around, blinks and smiles.\n# Plays over and over until another show starts (F7 stops it).\ntitle Waiting\nloop on\n\n0:00.0  expr happy\n0:00.0  autoblink on\n0:00.0  snow off\n0:00.0  scene off\n0:02.0-0:03.4   expr ather\n0:05.0-0:05.8   brows raised\n0:07.0-0:08.2   look left\n0:09.5  expr serene\n0:12.5  expr happy\n0:13.0-0:13.9   wiggle 2\n0:15.0-0:17.0   expr ather\n0:15.6-0:16.6   mouth grin\n0:19.0-0:19.6   look up\n0:21.0-0:22.0   expr wink\n0:24.0-0:28.0   scene tree\n0:28.0-0:28.6   expr surprised\n0:30.0-0:31.2   float 1 heart 62 20 66 6\n0:33.0  end\n" }];
+
+  // core/c64.mjs
+  var C64_COLORS = [
+    "black",
+    "white",
+    "red",
+    "cyan",
+    "purple",
+    "green",
+    "blue",
+    "yellow",
+    "orange",
+    "brown",
+    "lightred",
+    "darkgrey",
+    "grey",
+    "lightgreen",
+    "lightblue",
+    "lightgrey"
+  ];
+  var C64_RGB = [
+    [0, 0, 0],
+    [255, 255, 255],
+    [129, 51, 56],
+    [117, 206, 200],
+    [142, 60, 151],
+    [86, 172, 77],
+    [46, 44, 155],
+    [237, 241, 113],
+    [142, 80, 41],
+    [85, 56, 0],
+    [196, 108, 113],
+    [74, 74, 74],
+    [123, 123, 123],
+    [169, 255, 159],
+    [112, 109, 235],
+    [178, 178, 178]
+  ];
+  var ALIASES = { gray: "grey", darkgray: "darkgrey", lightgray: "lightgrey", violet: "purple", pink: "lightred", teal: "cyan" };
+  function colorIndex(value) {
+    if (typeof value === "number") return value >= 0 && value <= 15 ? value : -1;
+    const s = String(value).trim().toLowerCase().replace(/[\s_-]/g, "");
+    if (/^\d+$/.test(s)) return +s <= 15 ? +s : -1;
+    return C64_COLORS.indexOf(ALIASES[s] || s);
+  }
+  var CELLS_W = 40;
+  var CELLS_H = 25;
+  var PIX_W = 80;
+  var PIX_H = 50;
+
+  // core/facelib.mjs
+  var ART = {
+    ".": 0,
+    " ": 0,
+    "0": 0,
+    c: 1,
+    "1": 1,
+    p: 2,
+    "2": 2,
+    k: 16,
+    w: 17,
+    r: 18,
+    t: 19,
+    v: 20,
+    g: 21,
+    b: 22,
+    y: 23
+  };
+  var PART_NAMES = ["browL", "browR", "eyeL", "eyeR", "mouth"];
+  var KINDS = { eye: "eyeL", brow: "browL", mouth: "mouth" };
+  var DIRECTIVE = /^(canvas|scale|color|border|part|pose|prop|scene|expr|key|default)(\s|$)/;
+  var FaceError = class extends Error {
+    constructor(message, line) {
+      super(line ? `face file line ${line}: ${message}` : message);
+      this.line = line;
+    }
+  };
+  function artToPixels(rows, scale, lineNo) {
+    const h = rows.length * scale;
+    const w = Math.max(0, ...rows.map((r) => r.length)) * scale;
+    const px = new Uint8Array(w * h);
+    rows.forEach((row, y) => {
+      [...row.toLowerCase()].forEach((ch, x) => {
+        const v = ART[ch];
+        if (v === void 0) throw new FaceError(`"${ch}" is not a drawing character`, lineNo + y);
+        for (let sy = 0; sy < scale; sy++)
+          for (let sx = 0; sx < scale; sx++) px[(y * scale + sy) * w + x * scale + sx] = v;
+      });
+    });
+    return { px, w, h };
+  }
+  function fitBox(img, bw, bh, what, lineNo) {
+    if (img.w > bw || img.h > bh)
+      throw new FaceError(`${what} is ${img.w}x${img.h} pixels but its box is only ${bw}x${bh}`, lineNo);
+    const px = new Uint8Array(bw * bh);
+    for (let y = 0; y < img.h; y++) px.set(img.px.subarray(y * img.w, (y + 1) * img.w), y * bw);
+    return { px, w: bw, h: bh };
+  }
+  function mirror(img) {
+    const px = new Uint8Array(img.px.length);
+    for (let y = 0; y < img.h; y++)
+      for (let x = 0; x < img.w; x++) px[y * img.w + x] = img.px[y * img.w + img.w - 1 - x];
+    return { px, w: img.w, h: img.h };
+  }
+  function pixelsToCells(img, ax = 0, ay = 0) {
+    const cw = Math.ceil((img.w + ax) / 2), ch = Math.ceil((img.h + ay) / 2);
+    const codes = new Uint8Array(cw * ch), cols = new Uint8Array(cw * ch);
+    let clashes = 0;
+    for (let cy = 0; cy < ch; cy++) {
+      for (let cx = 0; cx < cw; cx++) {
+        let code = 0;
+        const seen = [];
+        for (let q = 0; q < 4; q++) {
+          const x = cx * 2 + (q & 1) - ax, y = cy * 2 + (q >> 1) - ay;
+          const v = x >= 0 && y >= 0 && x < img.w && y < img.h ? img.px[y * img.w + x] : 0;
+          let bits = v;
+          if (v & 16) {
+            bits = 3;
+            seen.push(v & 7);
+          }
+          code |= bits << 6 - q * 2;
+        }
+        codes[cy * cw + cx] = code;
+        if (seen.length) {
+          const best = seen.sort((p, q) => seen.filter((s) => s === q).length - seen.filter((s) => s === p).length)[0];
+          if (seen.some((s) => s !== best)) clashes++;
+          cols[cy * cw + cx] = 8 | best;
+        }
+      }
+    }
+    return { cw, ch, codes, cols, clashes };
+  }
+  function cropCells(cells) {
+    const { cw, ch, codes, cols } = cells;
+    let x0 = cw, y0 = ch, x1 = -1, y1 = -1;
+    for (let y = 0; y < ch; y++)
+      for (let x = 0; x < cw; x++)
+        if (codes[y * cw + x]) {
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+        }
+    if (x1 < 0) return { dx: 0, dy: 0, w: 0, h: 0, codes: new Uint8Array(0), cols: null };
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    const outCodes = new Uint8Array(w * h), outCols = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        outCodes[y * w + x] = codes[(y + y0) * cw + x + x0];
+        outCols[y * w + x] = cols[(y + y0) * cw + x + x0];
+      }
+    return { dx: x0, dy: y0, w, h, codes: outCodes, cols: outCols.some((c) => c) ? outCols : null };
+  }
+  function compilePose(img) {
+    const out = [];
+    for (let ay = 0; ay < 2; ay++)
+      for (let ax = 0; ax < 2; ax++) out.push(cropCells(pixelsToCells(img, ax, ay)));
+    return out;
+  }
+  function parseFlags(tokens, lineNo) {
+    const flags = {}, opts = {};
+    for (const t of tokens) {
+      const m = /^([a-z]+)=(.+)$/i.exec(t);
+      if (m) opts[m[1].toLowerCase()] = m[2];
+      else if (/^(same|noblink|attach)$/i.test(t)) flags[t.toLowerCase()] = true;
+      else throw new FaceError(`unknown option "${t}"`, lineNo);
+    }
+    return { flags, opts };
+  }
+  function needColor(value, lineNo) {
+    const c = colorIndex(value);
+    if (c < 0) throw new FaceError(`"${value}" is not a C64 colour`, lineNo);
+    return c;
+  }
+  function parseFace(text2) {
+    const lines = text2.replace(/\r/g, "").split("\n");
+    const lib2 = {
+      scale: 2,
+      colors: { bg: 0, a: 3, b: 4, border: 0 },
+      parts: {},
+      mouth: [],
+      eye: [],
+      brow: [],
+      prop: [{ kind: "prop", name: "off", flags: {}, img: { px: new Uint8Array(0), w: 0, h: 0 } }],
+      scenes: [],
+      exprs: {},
+      keys: [],
+      defaults: [],
+      text: text2
+    };
+    const pending = [];
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i], lineNo = i + 1;
+      const line = raw.trim();
+      if (!line || line.startsWith("#")) continue;
+      const m = DIRECTIVE.exec(line);
+      if (!m) throw new FaceError(`expected a keyword such as "pose", found "${line.slice(0, 30)}"`, lineNo);
+      const tok = line.split(/\s+/);
+      switch (m[1]) {
+        case "canvas":
+          if (+tok[1] !== PIX_W || +tok[2] !== PIX_H) throw new FaceError(`the canvas is always ${PIX_W} ${PIX_H}`, lineNo);
+          break;
+        case "scale":
+          if (!["1", "2", "3"].includes(tok[1])) throw new FaceError("scale must be 1, 2 or 3", lineNo);
+          lib2.scale = +tok[1];
+          break;
+        case "color":
+          if (!["bg", "a", "b"].includes(tok[1])) throw new FaceError("use: color bg|a|b <colour>", lineNo);
+          lib2.colors[tok[1]] = needColor(tok[2], lineNo);
+          break;
+        case "border":
+          lib2.colors.border = needColor(tok[1], lineNo);
+          break;
+        case "part": {
+          if (!PART_NAMES.includes(tok[1])) throw new FaceError(`parts are ${PART_NAMES.join(", ")}`, lineNo);
+          const n = tok.slice(2, 6).map(Number);
+          if (n.length < 4 || n.some((v) => !Number.isInteger(v))) throw new FaceError("use: part <name> <x> <y> <width> <height>", lineNo);
+          lib2.parts[tok[1]] = { x: n[0], y: n[1], w: n[2], h: n[3] };
+          break;
+        }
+        case "pose":
+        case "prop":
+        case "scene": {
+          const isPose = m[1] === "pose";
+          const kind = isPose ? tok[1] : m[1];
+          const name = (isPose ? tok[2] : tok[1] || "").toLowerCase();
+          if (isPose && !KINDS[kind]) throw new FaceError("use: pose eye|brow|mouth <name>", lineNo);
+          if (!/^[a-z][a-z0-9_]*$/.test(name)) throw new FaceError("a name needs letters, digits or _ and must start with a letter", lineNo);
+          const { flags, opts } = parseFlags(tok.slice(isPose ? 3 : 2), lineNo);
+          const rows = [];
+          const artStart = i + 1;
+          while (i + 1 < lines.length && lines[i + 1].trim() !== "") rows.push(lines[++i].trimEnd());
+          pending.push({ kind, name, flags, opts, rows, lineNo, artStart, artEnd: i + 1 });
+          break;
+        }
+        case "expr": {
+          const name = (tok[1] || "").toLowerCase();
+          if (!name) throw new FaceError("use: expr <name> <what=value> ...", lineNo);
+          lib2.exprs[name] = { name, actions: tok.slice(2), lineNo };
+          break;
+        }
+        case "key": {
+          const hold = (tok[2] || "").toLowerCase() === "hold";
+          lib2.keys.push({ key: (tok[1] || "").toUpperCase(), hold, actions: tok.slice(hold ? 3 : 2), lineNo });
+          break;
+        }
+        case "default":
+          lib2.defaults.push(...tok.slice(1));
+          break;
+      }
+    }
+    for (const k of PART_NAMES) if (!lib2.parts[k]) throw new FaceError(`missing "part ${k} ..." line`);
+    for (const p of pending) {
+      const scale = p.opts.scale ? +p.opts.scale : p.kind === "scene" ? 1 : lib2.scale;
+      if (![1, 2, 3].includes(scale)) throw new FaceError("scale must be 1, 2 or 3", p.lineNo);
+      const art = artToPixels(p.rows, scale, p.artStart + 1);
+      const entry = { kind: p.kind, name: p.name, flags: p.flags, scale, rows: p.rows, lineNo: p.lineNo, artStart: p.artStart, artEnd: p.artEnd };
+      if (KINDS[p.kind]) {
+        const box = lib2.parts[KINDS[p.kind]];
+        entry.img = fitBox(art, box.w, box.h, `${p.kind} "${p.name}"`, p.lineNo);
+        if (p.kind !== "mouth") entry.imgR = p.flags.same ? entry.img : mirror(entry.img);
+        const list = lib2[p.kind];
+        if (list.some((e) => e.name === p.name)) throw new FaceError(`there are two ${p.kind} poses called "${p.name}"`, p.lineNo);
+        list.push(entry);
+      } else if (p.kind === "prop") {
+        entry.img = art;
+        if (lib2.prop.some((e) => e.name === p.name)) throw new FaceError(`there are two props called "${p.name}"`, p.lineNo);
+        lib2.prop.push(entry);
+      } else {
+        entry.img = fitBox(art, PIX_W, PIX_H, `scene "${p.name}"`, p.lineNo);
+        entry.colors = {
+          bg: p.opts.bg ? needColor(p.opts.bg, p.lineNo) : lib2.colors.bg,
+          a: p.opts.a ? needColor(p.opts.a, p.lineNo) : lib2.colors.a,
+          b: p.opts.b ? needColor(p.opts.b, p.lineNo) : lib2.colors.b,
+          border: p.opts.border ? needColor(p.opts.border, p.lineNo) : lib2.colors.border
+        };
+        if (lib2.scenes.some((e) => e.name === p.name)) throw new FaceError(`there are two scenes called "${p.name}"`, p.lineNo);
+        lib2.scenes.push(entry);
+      }
+    }
+    for (const kind of ["mouth", "eye", "brow"])
+      if (!lib2[kind].length) throw new FaceError(`the library needs at least one ${kind} pose`);
+    for (const list of [lib2.mouth, lib2.eye, lib2.brow, lib2.prop, lib2.scenes])
+      if (list.length > 250) throw new FaceError("too many poses of one kind (250 at most)");
+    for (const e of lib2.mouth) e.recs = compilePose(e.img);
+    for (const e of [...lib2.eye, ...lib2.brow]) {
+      e.recs = compilePose(e.img);
+      e.recsR = compilePose(e.imgR);
+    }
+    for (const e of lib2.prop) e.recs = compilePose(e.img);
+    for (const s of lib2.scenes) {
+      const cells = pixelsToCells(s.img);
+      s.codes = cells.codes;
+      s.cols = cells.cols.map((c) => c || 9);
+      s.clashes = cells.clashes;
+    }
+    lib2.ids = {};
+    for (const kind of ["mouth", "eye", "brow", "prop"])
+      lib2.ids[kind] = Object.fromEntries(lib2[kind].map((e, n) => [e.name, n]));
+    lib2.ids.scene = Object.fromEntries(lib2.scenes.map((e, n) => [e.name, n + 1]));
+    return lib2;
+  }
+  function replaceArt(text2, entry, rows) {
+    const lines = text2.replace(/\r/g, "").split("\n");
+    lines.splice(entry.artStart, entry.artEnd - entry.artStart, ...rows);
+    return lines.join("\n");
+  }
+
+  // core/registers.mjs
+  var REG_BASE = 832;
+  var REG_NAMES = [
+    "MOUTH",
+    "EYE_L",
+    "EYE_R",
+    "BROW_L",
+    "BROW_R",
+    "FACE_X",
+    "FACE_Y",
+    "MOUTH_Y",
+    "EYE_X",
+    "EYE_Y",
+    "BROW_LY",
+    "BROW_RY",
+    "PROP1",
+    "PROP1_X",
+    "PROP1_Y",
+    "PROP2",
+    "PROP2_X",
+    "PROP2_Y",
+    "PROP3",
+    "PROP3_X",
+    "PROP3_Y",
+    "SCENE",
+    "FX",
+    "COL_BG",
+    "COL_A",
+    "COL_B",
+    "BORDER"
+  ];
+  var REG = Object.fromEntries(REG_NAMES.map((n, i) => [n, i]));
+  var NREG = REG_NAMES.length;
+  var SIGNED = new Set([
+    "FACE_X",
+    "FACE_Y",
+    "MOUTH_Y",
+    "EYE_X",
+    "EYE_Y",
+    "BROW_LY",
+    "BROW_RY",
+    "PROP1_X",
+    "PROP1_Y",
+    "PROP2_X",
+    "PROP2_Y",
+    "PROP3_X",
+    "PROP3_Y"
+  ].map((n) => REG[n]));
+  var FX = { SNOW: 1, AUTOBLINK: 2, HIDE_FACE: 4, FACE_OVER_SCENE: 8 };
+  var ADDR = {
+    REG: REG_BASE,
+    TRIG: REG_BASE + 27,
+    // change it to start/stop a show: low nibble = show number, 0 = stop
+    SEEK: REG_BASE + 28,
+    // 3 bytes, ms: where the next started show begins
+    FRAME: REG_BASE + 32,
+    // 2 bytes, free-running frame counter (written by the C64)
+    FLAGS: REG_BASE + 34,
+    // bit0 = a show is playing, bits 4-5 = 0 PAL, 1 NTSC, 2 old NTSC
+    SHOW: REG_BASE + 35,
+    // number of the playing show
+    TIME: REG_BASE + 36,
+    // 3 bytes, ms into the playing show
+    SIG: REG_BASE + 40
+    // "INQ1"
+  };
+  var SIGNATURE = "INQ1";
+  var toByte = (v) => (Math.round(v) % 256 + 256) % 256;
+  var toSigned = (b) => b & 128 ? b - 256 : b;
+
+  // core/actions.mjs
+  var ActionError = class extends Error {
+  };
+  var LOOKS = { left: [-3, 0], right: [3, 0], up: [0, -2], down: [0, 2], center: [0, 0], centre: [0, 0] };
+  var FX_WORDS = { snow: FX.SNOW, autoblink: FX.AUTOBLINK, hideface: FX.HIDE_FACE, faceover: FX.FACE_OVER_SCENE };
+  var ACTION_NAMES = [
+    "mouth",
+    "eyes",
+    "eyel",
+    "eyer",
+    "brows",
+    "browl",
+    "browr",
+    "look",
+    "face",
+    "jaw",
+    "browy",
+    "browly",
+    "browry",
+    "prop1",
+    "prop2",
+    "prop3",
+    "scene",
+    "snow",
+    "autoblink",
+    "hideface",
+    "faceover",
+    "color",
+    "border",
+    "expr"
+  ];
+  function poseId(lib2, kind, name, what) {
+    const id = lib2.ids[kind][String(name).toLowerCase()];
+    if (id === void 0)
+      throw new ActionError(`there is no ${what} called "${name}". Choose from: ${Object.keys(lib2.ids[kind]).join(", ")}`);
+    return id;
+  }
+  function num(value, what, lo = -127, hi = 127) {
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < lo || n > hi) throw new ActionError(`${what} needs a whole number from ${lo} to ${hi}, not "${value}"`);
+    return n;
+  }
+  function onOff(value, what) {
+    const v = String(value).toLowerCase();
+    if (v === "on" || v === "1" || v === "yes") return true;
+    if (v === "off" || v === "0" || v === "no") return false;
+    if (v === "toggle") return "toggle";
+    throw new ActionError(`${what} needs on or off, not "${value}"`);
+  }
+  function splitAction(token) {
+    const eq = token.indexOf("=");
+    if (eq < 1) throw new ActionError(`expected something like mouth=ah, found "${token}"`);
+    return { name: token.slice(0, eq).toLowerCase(), args: token.slice(eq + 1).split(",").filter((s) => s !== "") };
+  }
+  function resolveAction(name, args, lib2, depth = 0) {
+    const a = args.map(String);
+    const set = (reg, val) => ({ reg: REG[reg], val: toByte(val) });
+    switch (name) {
+      case "mouth":
+        return [set("MOUTH", poseId(lib2, "mouth", a[0], "mouth shape"))];
+      case "eyes": {
+        const id = poseId(lib2, "eye", a[0], "eye pose");
+        return [set("EYE_L", id), set("EYE_R", id)];
+      }
+      case "eyel":
+        return [set("EYE_L", poseId(lib2, "eye", a[0], "eye pose"))];
+      case "eyer":
+        return [set("EYE_R", poseId(lib2, "eye", a[0], "eye pose"))];
+      case "brows": {
+        const id = poseId(lib2, "brow", a[0], "brow pose");
+        return [set("BROW_L", id), set("BROW_R", id)];
+      }
+      case "browl":
+        return [set("BROW_L", poseId(lib2, "brow", a[0], "brow pose"))];
+      case "browr":
+        return [set("BROW_R", poseId(lib2, "brow", a[0], "brow pose"))];
+      case "look": {
+        const d = LOOKS[(a[0] || "").toLowerCase()];
+        const [x, y] = d || [num(a[0], "look x", -20, 20), num(a[1] ?? 0, "look y", -20, 20)];
+        return [set("EYE_X", x), set("EYE_Y", y)];
+      }
+      case "face":
+      case "move":
+        return [set("FACE_X", num(a[0], "face x", -40, 40)), set("FACE_Y", num(a[1] ?? 0, "face y", -40, 40))];
+      case "jaw":
+        return [set("MOUTH_Y", num(a[0], "jaw", -20, 20))];
+      case "browy": {
+        const n = num(a[0], "browy", -20, 20);
+        return [set("BROW_LY", n), set("BROW_RY", n)];
+      }
+      case "browly":
+        return [set("BROW_LY", num(a[0], "browly", -20, 20))];
+      case "browry":
+        return [set("BROW_RY", num(a[0], "browry", -20, 20))];
+      case "prop1":
+      case "prop2":
+      case "prop3": {
+        const R = name.toUpperCase();
+        const ops = [set(R, poseId(lib2, "prop", a[0], "prop"))];
+        if (a.length >= 3) ops.push(set(R + "_X", num(a[1], "prop x")), set(R + "_Y", num(a[2], "prop y")));
+        else if (a.length === 2) throw new ActionError(`${name} takes a name, or a name with x and y`);
+        return ops;
+      }
+      case "scene": {
+        const v = (a[0] || "").toLowerCase();
+        if (v === "next") return [{ sceneNext: true }];
+        if (v === "off" || v === "none" || v === "face") return [set("SCENE", 0)];
+        const id = lib2.ids.scene[v];
+        if (id === void 0) throw new ActionError(`there is no scene called "${a[0]}". Choose from: off, ${Object.keys(lib2.ids.scene).join(", ")}`);
+        return [set("SCENE", id)];
+      }
+      case "snow":
+      case "autoblink":
+      case "hideface":
+      case "faceover": {
+        const bit = FX_WORDS[name], want = onOff(a[0], name);
+        if (want === "toggle") return [{ reg: REG.FX, xor: bit }];
+        return [want ? { reg: REG.FX, on: bit } : { reg: REG.FX, off: bit }];
+      }
+      case "color": {
+        const which = { a: "COL_A", b: "COL_B", bg: "COL_BG", eyes: "COL_A", mouth: "COL_B" }[(a[0] || "").toLowerCase()];
+        const c = colorIndex(a[1] ?? "");
+        if (!which || c < 0) throw new ActionError("use: color a|b|bg <C64 colour name>");
+        return [set(which, c)];
+      }
+      case "border": {
+        const c = colorIndex(a[0] ?? "");
+        if (c < 0) throw new ActionError(`"${a[0]}" is not a C64 colour`);
+        return [set("BORDER", c)];
+      }
+      case "expr": {
+        const e = lib2.exprs[(a[0] || "").toLowerCase()];
+        if (!e) throw new ActionError(`there is no expression called "${a[0]}". Choose from: ${Object.keys(lib2.exprs).join(", ")}`);
+        if (depth > 3) throw new ActionError("expressions are nested too deeply");
+        return resolveTokens(e.actions, lib2, depth + 1);
+      }
+      case "show":
+        return [{ show: num(a[0], "show", 0, 15) }];
+      default:
+        throw new ActionError(`"${name}" is not something INQUE can do. Try: ${ACTION_NAMES.join(", ")}`);
+    }
+  }
+  function resolveTokens(tokens, lib2, depth = 0) {
+    const ops = [];
+    for (const t of tokens) {
+      const { name, args } = splitAction(t);
+      ops.push(...resolveAction(name, args, lib2, depth));
+    }
+    return ops;
+  }
+  function applyOp(regs, op) {
+    if (op.reg === void 0) return false;
+    if (op.val !== void 0) regs[op.reg] = op.val;
+    else if (op.on !== void 0) regs[op.reg] |= op.on;
+    else if (op.off !== void 0) regs[op.reg] &= ~op.off;
+    else if (op.xor !== void 0) regs[op.reg] ^= op.xor;
+    else return false;
+    return true;
+  }
+  function defaultRegs(lib2) {
+    const regs = new Uint8Array(NREG);
+    regs[REG.COL_BG] = lib2.colors.bg;
+    regs[REG.COL_A] = lib2.colors.a;
+    regs[REG.COL_B] = lib2.colors.b;
+    regs[REG.BORDER] = lib2.colors.border;
+    for (const op of resolveTokens(lib2.defaults, lib2)) applyOp(regs, op);
+    return regs;
+  }
+
+  // core/lipsync.mjs
+  var VOWELS = "aeiouy";
+  var isVowel = (ch) => VOWELS.includes(ch);
+  function vowelShapes(group, after, atEnd, word) {
+    const magicE = after.length === 2 && !isVowel(after[0]) && after[1] === "e";
+    switch (group) {
+      case "a":
+        return magicE ? ["eh", "ee"] : ["ah"];
+      case "ai":
+      case "ay":
+      case "ei":
+      case "ey":
+        return atEnd && group === "ey" ? ["ee"] : ["eh", "ee"];
+      case "au":
+      case "aw":
+        return ["oh"];
+      case "e":
+        return atEnd && word.length <= 3 && word !== "the" && !/[^aeiou]le$/.test(word) ? ["ee"] : ["eh"];
+      case "ee":
+      case "ea":
+      case "ie":
+        return ["ee"];
+      case "eu":
+      case "ew":
+      case "ue":
+      case "ui":
+      case "eau":
+        return ["oo"];
+      case "i":
+        return word === "i" || magicE || after.startsWith("gh") || after.startsWith("nd") ? ["ah", "ee"] : ["ee"];
+      case "o":
+        return atEnd && word.length === 2 && word !== "go" && word !== "no" && word !== "so" ? ["oo"] : ["oh"];
+      case "oo":
+        return ["oo"];
+      case "ou":
+      case "ow":
+        return atEnd && group === "ow" ? ["oh"] : ["ah", "oo"];
+      case "oi":
+      case "oy":
+        return ["oh", "ee"];
+      case "oa":
+      case "oe":
+        return ["oh"];
+      case "u":
+        return magicE || atEnd ? ["oo"] : ["ah"];
+      case "y":
+        return atEnd && word.length <= 3 ? ["ah", "ee"] : ["ee"];
+      default:
+        if (group.startsWith("y")) return vowelShapes(group.slice(1) || "e", after, atEnd, word);
+        return vowelShapes(group[0], after, atEnd, word);
+    }
+  }
+  var WORDS = {};
+  for (const line of `
+a:ah|the:eh|you:oo|your:oh|yours:oh|youre:oh|youll:oo|youve:oo|yourself:oh eh|through:oo|to:oo|do:oo|who:oo|two:oo|too:oo|into:ee oo
+new:oo|blue:oo|true:oo|love:ah|loved:ah|lover:ah eh|loving:ah ee|have:ah|of:ah|one:ah|once:ah|come:ah|some:ah|done:ah|none:ah|from:ah
+are:ah|our:ah>oo|hour:ah>oo|now:ah>oo|how:ah>oo|down:ah>oo|town:ah>oo|around:ah ah>oo|sound:ah>oo|found:ah>oo|ground:ah>oo|out:ah>oo
+about:ah ah>oo|without:ee ah>oo|outside:ah>oo ah>ee|said:eh|says:eh|been:ee|people:ee eh|beautiful:oo ee ah|eyes:ah>ee|eye:ah>ee
+heart:ah|world:eh|girl:eh|were:eh|where:eh|there:eh|their:eh|what:ah|was:ah|want:ah|all:oh|call:oh|fall:oh|ball:oh|small:oh|tall:oh
+walk:oh|talk:oh|know:oh|baby:eh>ee ee|maybe:eh>ee ee|lady:eh>ee ee|away:ah eh>ee|today:oo eh>ee|again:ah eh|joy:oh>ee|boy:oh>ee|toy:oh>ee
+mother:ah eh|brother:ah eh|other:ah eh|another:ah ah eh|wonder:ah eh|wonderful:ah eh ah|nothing:ah ee|something:ah ee|hey:eh>ee|yeah:eh
+oh:oh|ooh:oo|ah:ah|la:ah|na:ah|da:ah|ho:oh|ha:ah|christmas:ee ah|santa:ah ah|every:eh ee|everything:eh ee ee|everyone:eh ee ah
+tonight:oo ah>ee|gloria:oh ee ah|silent:ah>ee eh|holy:oh ee|merry:eh ee|only:oh ee|over:oh eh|ever:eh eh|never:eh eh|little:ee eh|jingle:ee eh|i:ah>ee|im:ah>ee|ill:ah>ee|ive:ah>ee|id:ah>ee|my:ah>ee|by:ah>ee
+`.trim().split(/[|\n]/)) {
+    const [w, v] = line.split(":");
+    WORDS[w] = v.split(" ").map((x) => x.split(">"));
+  }
+  function syllables(word) {
+    const out = [];
+    const whole = word.toLowerCase().replace(/[^a-z]/g, "");
+    const pieces = word.split("-").filter(Boolean).length;
+    let known = WORDS[whole] || whole.endsWith("s") && WORDS[whole.slice(0, -1)];
+    if (known && pieces > 1 && known.length !== pieces) known = null;
+    if (known) {
+      const lead = /^[^aeiou]*/.exec(whole)[0], tail = /[^aeiouy]*$/.exec(whole)[0];
+      return known.map((shapes, n) => ({ onset: n === 0 && lead !== whole ? lead : "", shapes, coda: n === known.length - 1 ? tail : "" }));
+    }
+    const LONG = { a: ["eh", "ee"], e: ["ee"], i: ["ah", "ee"], o: ["oh"], u: ["oo"], y: ["ee"] };
+    const list = word.toLowerCase().split("-").filter(Boolean);
+    for (const [pi, piece] of list.entries()) {
+      const w = piece.replace(/[^a-z']/g, "").replace(/'/g, "");
+      if (!w) continue;
+      const groups = [];
+      for (const ch of w) {
+        const v = isVowel(ch);
+        const last = groups[groups.length - 1];
+        if (last && last.v === v) last.s += ch;
+        else groups.push({ v, s: ch });
+      }
+      if (groups[0].v && groups[0].s[0] === "y" && groups[0].s.length > 1) {
+        groups[0].s = groups[0].s.slice(1);
+        groups.unshift({ v: false, s: "y" });
+      }
+      const vowelIdx = groups.map((g, i) => g.v ? i : -1).filter((i) => i >= 0);
+      if (vowelIdx.length > 1) {
+        const li = vowelIdx[vowelIdx.length - 1];
+        if (li === groups.length - 1 && groups[li].s === "e" && !/[^aeiou]le$/.test(w)) vowelIdx.pop();
+      }
+      if (!vowelIdx.length) {
+        out.push({ onset: w, shapes: ["eh"], coda: "" });
+        continue;
+      }
+      vowelIdx.forEach((gi, n) => {
+        const before = n === 0 ? groups.slice(0, gi).map((g) => g.s).join("") : groups[gi - 1].v ? "" : groups[gi - 1].s.slice(-1);
+        const afterAll = groups.slice(gi + 1).map((g) => g.s).join("");
+        const lastSyl = n === vowelIdx.length - 1;
+        const coda = lastSyl ? afterAll.replace(/e$/, "") : "";
+        let shapes = vowelShapes(groups[gi].s, afterAll, lastSyl && afterAll === "", w);
+        if (list.length > 1 && lastSyl && afterAll === "" && LONG[groups[gi].s] && (pi < list.length - 1 || groups[gi].s === "y")) shapes = LONG[groups[gi].s];
+        out.push({ onset: before, shapes, coda });
+      });
+    }
+    return out;
+  }
+  var onsetShape = (c) => /[mbp]/.test(c) ? "mm" : /[fv]/.test(c) ? "fv" : /^(l|th)/.test(c) ? "l" : /[wq]/.test(c) ? "oo" : null;
+  function visemesForText(text2, durMs, opts = {}) {
+    const has = opts.has || (() => true);
+    const pick = (...names) => names.find((n) => has(n)) || null;
+    const units = [];
+    for (const tokenRaw of text2.replace(/[“”"]/g, "").split(/\s+/).filter(Boolean)) {
+      let token = tokenRaw;
+      const trail = [];
+      while (/[~,.;:!?/_]$/.test(token)) {
+        trail.unshift(token.slice(-1));
+        token = token.slice(0, -1);
+      }
+      if (token === "" && !trail.length) continue;
+      if (/^[~/_]+$/.test(tokenRaw)) {
+        for (const ch of tokenRaw) {
+          if (ch === "~" && units.length) units[units.length - 1].beats += 1;
+          else units.push({ beats: 1, rest: true });
+        }
+        continue;
+      }
+      for (const part of token.split(/(~+)/).filter(Boolean)) {
+        if (part[0] === "~") {
+          if (units.length) units[units.length - 1].beats += part.length;
+          continue;
+        }
+        for (const syl of syllables(part)) units.push({ beats: 1, syl });
+      }
+      for (const ch of trail) {
+        if (ch === "~") {
+          if (units.length) units[units.length - 1].beats += 1;
+        } else if (ch === "/" || ch === "_") units.push({ beats: 1, rest: true });
+        else units.push({ beats: 0.5, rest: true });
+      }
+    }
+    while (units.length && units[units.length - 1].rest) units.pop();
+    const total = units.reduce((s, u) => s + u.beats, 0);
+    if (!total) return [{ t: 0, mouth: null }];
+    const beat = durMs / total;
+    const out = [];
+    const add = (t2, mouth) => {
+      t2 = Math.round(t2);
+      if (out.length && out[out.length - 1].t === t2) out[out.length - 1].mouth = mouth;
+      else if (!out.length || out[out.length - 1].mouth !== mouth) out.push({ t: t2, mouth });
+    };
+    let t = 0;
+    for (const u of units) {
+      const len = u.beats * beat;
+      if (u.rest) {
+        add(t, pick("rest", "mm"));
+        t += len;
+        continue;
+      }
+      const { onset, shapes, coda } = u.syl;
+      let start = t, end = t + len;
+      const lead = onsetShape(onset);
+      if (lead && len >= 120) {
+        add(start, pick(lead, "mm", "rest"));
+        start += Math.min(70, len * 0.25);
+      }
+      if (/[mbp]/.test(coda) && len >= 220) {
+        end -= Math.min(70, len * 0.2);
+      }
+      const long = len >= 600 && !opts.speech;
+      const shape = (s) => {
+        if (opts.speech) return pick(s === "ah" ? "eh" : s, s, "eh");
+        if (s === "ah" && long) return pick("big", "ah");
+        return pick(s, "ah");
+      };
+      const first = shape(shapes[0]);
+      if (out.length && out[out.length - 1].mouth === first && len >= 150) {
+        add(start, pick(first === "big" ? "ah" : first === "ah" ? "eh" : "mm", "rest"));
+        start += Math.min(60, len * 0.2);
+      }
+      add(start, first);
+      if (shapes.length > 1) add(start + (end - start) * 0.62, shape(shapes[1]));
+      if (end < t + len) add(end, pick("mm", "rest"));
+      t += len;
+    }
+    add(Math.max(0, durMs - (opts.speech ? 30 : 50)), null);
+    return out;
+  }
+  function visemesForAudio(samples, sampleRate, t0, t1, opts = {}) {
+    const hop = Math.round(sampleRate * 0.02), win = hop * 2;
+    const i0 = Math.max(0, Math.floor(t0 * sampleRate)), i1 = Math.min(samples.length, Math.ceil(t1 * sampleRate));
+    const frames = [];
+    let prev = i0 > 0 ? samples[i0 - 1] : 0;
+    for (let i = i0; i + win <= i1; i += hop) {
+      let energy = 0, crossings = 0, last = prev;
+      for (let k = i; k < i + win; k++) {
+        const s = samples[k], d = s - last;
+        energy += d * d;
+        if (s >= 0 !== last >= 0) crossings++;
+        last = s;
+      }
+      prev = samples[i + hop - 1];
+      frames.push({ t: i / sampleRate, e: Math.sqrt(energy / win), z: crossings / win });
+    }
+    if (!frames.length) return [];
+    const sorted = frames.map((f) => f.e).sort((a, b) => a - b);
+    const top = sorted[Math.floor(sorted.length * 0.95)] || 1e-9, floor = sorted[Math.floor(sorted.length * 0.1)];
+    const zs = frames.map((f) => f.z).sort((a, b) => a - b), zMid = zs[zs.length >> 1];
+    const sens = opts.sensitivity ?? 1;
+    const out = [];
+    let cur = null, since = -1e9, smooth = 0;
+    for (const f of frames) {
+      const level = Math.max(0, (f.e - floor) / (top - floor + 1e-9)) * sens;
+      smooth = level > smooth ? level : smooth * 0.6 + level * 0.4;
+      const bright = f.z > zMid * 1.35, dark = f.z < zMid * 0.7;
+      let mouth = null;
+      if (smooth > 0.78) mouth = "big";
+      else if (smooth > 0.45) mouth = dark ? "oh" : "ah";
+      else if (smooth > 0.2) mouth = bright ? "ee" : dark ? "oo" : "eh";
+      if (mouth !== cur && f.t - since >= 0.07) {
+        out.push({ t: Math.round(f.t * 1e3), mouth });
+        cur = mouth;
+        since = f.t;
+      }
+    }
+    if (cur !== null) out.push({ t: Math.round(t1 * 1e3), mouth: null });
+    return out;
+  }
+
+  // core/showlang.mjs
+  var META = ["title", "audio", "loop", "offset"];
+  var MACRO_NAMES = ["blink", "sing", "say", "bob", "nod", "shake", "wiggle", "float", "end"];
+  var COMMAND_NAMES = [...ACTION_NAMES.filter((n) => n !== "show"), ...MACRO_NAMES];
+  function parseTime(token) {
+    const m = /^(?:(\d+):)?(\d+(?:\.\d*)?|\.\d+)$/.exec(token);
+    return m ? Math.round(((+m[1] || 0) * 60 + +m[2]) * 1e3) : null;
+  }
+  function formatTime(ms) {
+    ms = Math.max(0, Math.round(ms));
+    const m = Math.floor(ms / 6e4), s = (ms - m * 6e4) / 1e3;
+    return `${m}:${s < 10 ? "0" : ""}${s.toFixed(2)}`;
+  }
+  function parseShow(text2) {
+    const meta = { title: "", audio: "", loop: false, offset: 0 };
+    const lines = [];
+    let prevStart = 0;
+    text2.replace(/\r/g, "").split("\n").forEach((raw, idx) => {
+      const line = { n: idx + 1, raw, kind: "blank" };
+      lines.push(line);
+      let body = raw.trim();
+      if (!body) return;
+      if (body.startsWith("#")) {
+        line.kind = "comment";
+        return;
+      }
+      const hash = body.search(/\s#/);
+      if (hash >= 0) body = body.slice(0, hash).trim();
+      const first = body.split(/\s+/, 1)[0];
+      const afterFirst = body.slice(first.length).trim();
+      if (META.includes(first.toLowerCase())) {
+        line.kind = "meta";
+        const key = first.toLowerCase();
+        if (key === "loop") meta.loop = /^(on|yes|1|true)$/i.test(afterFirst);
+        else if (key === "offset") meta.offset = Math.round((parseFloat(afterFirst) || 0) * 1e3);
+        else meta[key] = afterFirst;
+        return;
+      }
+      const fail = (message) => {
+        line.kind = "error";
+        line.message = message;
+      };
+      let t0, t1;
+      if (first.startsWith("+")) {
+        const d = parseTime(first.slice(1));
+        if (d === null) return fail(`"${first}" is not a time. Use seconds (12.5), minutes (1:02.5) or +0.5 for "after the previous line"`);
+        t0 = prevStart + d;
+        line.rel = true;
+      } else if (first.includes("-")) {
+        const [a, b] = first.split("-");
+        t0 = parseTime(a);
+        t1 = parseTime(b);
+        if (t0 === null || t1 === null) return fail(`"${first}" is not a time range. Write it like 12.0-14.5`);
+        if (t1 <= t0) return fail("the end of a time range must be after its start");
+      } else {
+        t0 = parseTime(first);
+        if (t0 === null) return fail(`a line starts with its time, such as 12.5 or 1:02.5. "${first}" is not one`);
+      }
+      let rest = afterFirst;
+      const dur = /\s+for\s+(\d+(?:\.\d*)?|\.\d+)s?$/i.exec(rest);
+      if (dur) {
+        if (t1 !== void 0) return fail('give a time range or "for", not both');
+        t1 = t0 + Math.round(+dur[1] * 1e3);
+        rest = rest.slice(0, dur.index);
+        if (t1 <= t0) return fail('"for" needs a time longer than zero');
+      }
+      const cmd = rest.split(/\s+/, 1)[0].toLowerCase();
+      if (!cmd) return fail("there is a time but nothing to do at it");
+      line.kind = "cmd";
+      line.t0 = t0;
+      line.t1 = t1;
+      line.cmd = cmd;
+      line.rest = rest.slice(cmd.length).trim();
+      line.args = line.rest ? line.rest.split(/[\s,]+/) : [];
+      prevStart = t0;
+    });
+    return { lines, meta };
+  }
+  var TRACKS = {
+    mouth: "mouth",
+    sing: "mouth",
+    say: "mouth",
+    jaw: "mouth",
+    eyes: "eyes",
+    eyel: "eyes",
+    eyer: "eyes",
+    blink: "eyes",
+    look: "eyes",
+    brows: "brows",
+    browl: "brows",
+    browr: "brows",
+    browy: "brows",
+    browly: "brows",
+    browry: "brows",
+    wiggle: "brows",
+    expr: "expr",
+    face: "move",
+    move: "move",
+    bob: "move",
+    nod: "move",
+    shake: "move",
+    prop1: "props",
+    prop2: "props",
+    prop3: "props",
+    float: "props"
+  };
+  var TRACK_NAMES = ["expr", "brows", "eyes", "mouth", "move", "props", "scene"];
+  function compileShow(text2, lib2) {
+    const { lines, meta } = parseShow(text2);
+    const errors = [], marks = [], ops = [];
+    let order = 0, endAt = 0;
+    const op = (t, kind, reg, extra) => ops.push({ t: Math.max(0, t + meta.offset), order: order++, kind, reg, ...extra });
+    const number = (value, what, lo, hi, dflt) => {
+      if (value === void 0 && dflt !== void 0) return dflt;
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < lo || n > hi) throw new ActionError(`${what} needs a number from ${lo} to ${hi}, not "${value}"`);
+      return n;
+    };
+    const eyeClosed = lib2.ids.eye.closed;
+    for (const line of lines) {
+      if (line.kind === "error") {
+        errors.push({ line: line.n, message: line.message });
+        continue;
+      }
+      if (line.kind !== "cmd") continue;
+      const { t0, cmd, args } = line;
+      let t1 = line.t1;
+      try {
+        switch (cmd) {
+          case "blink":
+            if (eyeClosed === void 0) throw new ActionError('blink needs an eye pose called "closed" in the face library');
+            t1 ?? (t1 = t0 + 130);
+            for (const r of [REG.EYE_L, REG.EYE_R]) {
+              op(t0, "push", r, { val: eyeClosed });
+              op(t1, "pop", r);
+            }
+            break;
+          case "sing":
+          case "say": {
+            if (t1 === void 0) throw new ActionError(`${cmd} needs to know how long: write "12.0-14.5 ${cmd} ..." or end the line with "for 2.5"`);
+            if (!line.rest) throw new ActionError(`${cmd} needs the words to ${cmd}`);
+            const shapes = visemesForText(line.rest, t1 - t0, { speech: cmd === "say", has: (n) => lib2.ids.mouth[n] !== void 0 });
+            shapes.forEach((s, i) => {
+              if (s.mouth === null) op(t0 + s.t, "pop", REG.MOUTH);
+              else op(t0 + s.t, i === 0 ? "push" : "put", REG.MOUTH, { val: lib2.ids.mouth[s.mouth] });
+            });
+            if (shapes.length === 1) throw new ActionError(`there is nothing to ${cmd} in "${line.rest}"`);
+            break;
+          }
+          case "bob": {
+            const period = Math.round(number(args[0], "bob beat (seconds)", 0.1, 10, 0.5) * 1e3);
+            const depth = number(args[1], "bob depth", -10, 10, 2);
+            const dip = Math.min(110, period / 2);
+            const last = t1 === void 0 ? t0 : t1 - dip;
+            for (let t = t0; t <= last; t += period) {
+              op(t, "push", REG.FACE_Y, { add: depth });
+              op(t + dip, "pop", REG.FACE_Y);
+            }
+            t1 ?? (t1 = t0 + dip);
+            break;
+          }
+          case "nod":
+          case "shake":
+          case "wiggle": {
+            const n = number(args[0], `${cmd} count`, 1, 50, 2);
+            const size = number(args[1], `${cmd} size`, -10, 10, cmd === "wiggle" ? -2 : 3);
+            t1 ?? (t1 = t0 + n * (cmd === "wiggle" ? 240 : 400));
+            const period = (t1 - t0) / n;
+            const regs = cmd === "nod" ? [REG.FACE_Y] : cmd === "shake" ? [REG.FACE_X] : [REG.BROW_LY, REG.BROW_RY];
+            for (const r of regs) {
+              op(t0, "push", r, { add: cmd === "shake" ? -size : size });
+              for (let i = 0; i < n; i++) {
+                const t = t0 + i * period;
+                if (i > 0) op(t, "put", r, { add: cmd === "shake" ? -size : size });
+                op(t + period / 2, "put", r, { add: cmd === "shake" ? size : 0 });
+              }
+              op(t1, "pop", r);
+            }
+            break;
+          }
+          case "float": {
+            const slot = number(args[0], "float slot", 1, 3);
+            const id = lib2.ids.prop[(args[1] || "").toLowerCase()];
+            if (id === void 0) throw new ActionError(`there is no prop called "${args[1]}". Choose from: ${Object.keys(lib2.ids.prop).join(", ")}`);
+            const [x1, y1, x2, y2] = [2, 3, 4, 5].map((i) => number(args[i], "float position", -120, 120));
+            t1 ?? (t1 = t0 + 2e3);
+            const R = REG["PROP" + slot];
+            op(t0, "push", R, { val: id });
+            op(t0, "push", R + 1, { val: toByte(x1) });
+            op(t0, "push", R + 2, { val: toByte(y1) });
+            let px = x1, py = y1;
+            for (let t = t0 + 66; t < t1; t += 66) {
+              const k = (t - t0) / (t1 - t0), x = Math.round(x1 + (x2 - x1) * k), y = Math.round(y1 + (y2 - y1) * k);
+              if (x !== px) {
+                op(t, "put", R + 1, { val: toByte(x) });
+                px = x;
+              }
+              if (y !== py) {
+                op(t, "put", R + 2, { val: toByte(y) });
+                py = y;
+              }
+            }
+            op(t1, "pop", R);
+            op(t1, "pop", R + 1);
+            op(t1, "pop", R + 2);
+            break;
+          }
+          case "end":
+            endAt = Math.max(endAt, t0 + meta.offset);
+            break;
+          default: {
+            for (const o of resolveAction(cmd, args, lib2)) {
+              if (o.reg === void 0 || o.xor !== void 0) throw new ActionError(`"${line.rest}" only works on a C64 key, not in a show`);
+              if (t1 === void 0) {
+                op(t0, o.val !== void 0 ? "set" : "bits", o.reg, o);
+              } else if (o.val !== void 0) {
+                op(t0, "push", o.reg, { val: o.val });
+                op(t1, "pop", o.reg);
+              } else {
+                op(t0, "bits", o.reg, o);
+                op(t1, "bits", o.reg, o.on ? { off: o.on } : { on: o.off });
+              }
+            }
+          }
+        }
+        marks.push({
+          line: line.n,
+          t0: t0 + meta.offset,
+          t1: t1 === void 0 ? void 0 : t1 + meta.offset,
+          track: TRACKS[cmd] || "scene",
+          label: cmd === "sing" || cmd === "say" ? line.rest : `${cmd} ${line.rest}`.trim(),
+          cmd
+        });
+      } catch (e) {
+        if (!(e instanceof ActionError)) throw e;
+        errors.push({ line: line.n, message: e.message });
+      }
+    }
+    ops.sort((a, b) => a.t - b.t || a.order - b.order);
+    const base = defaultRegs(lib2), over = new Uint8Array(NREG), shown2 = new Int16Array(NREG).fill(-1);
+    const raw = [];
+    const emit = (t, reg, val) => raw.push({ t: Math.round(t), reg, val: toByte(val) });
+    for (let r = 0; r < NREG; r++) emit(0, r, base[r]);
+    for (const o of ops) {
+      const value = () => o.add !== void 0 ? toByte((base[o.reg] ^ 128) - 128 + o.add) : o.val;
+      switch (o.kind) {
+        case "set":
+          base[o.reg] = o.val;
+          if (!over[o.reg]) emit(o.t, o.reg, o.val);
+          break;
+        case "bits":
+          base[o.reg] = o.on !== void 0 ? base[o.reg] | o.on : base[o.reg] & ~o.off;
+          if (!over[o.reg]) emit(o.t, o.reg, base[o.reg]);
+          break;
+        case "push":
+          over[o.reg]++;
+          emit(o.t, o.reg, value());
+          break;
+        case "put":
+          if (over[o.reg]) emit(o.t, o.reg, value());
+          break;
+        case "pop":
+          if (over[o.reg] && --over[o.reg] === 0) emit(o.t, o.reg, base[o.reg]);
+          break;
+      }
+    }
+    const events = [];
+    for (let i = 0; i < raw.length; i++) {
+      const e = raw[i];
+      let superseded = false;
+      for (let j = i + 1; j < raw.length && raw[j].t === e.t; j++) if (raw[j].reg === e.reg) {
+        superseded = true;
+        break;
+      }
+      if (superseded || shown2[e.reg] === e.val) continue;
+      shown2[e.reg] = e.val;
+      events.push(e);
+    }
+    const duration = Math.max(endAt, events.length ? events[events.length - 1].t : 0, ...marks.map((m) => m.t1 ?? m.t0));
+    return { events, marks, duration, errors, meta, lines };
+  }
+  function regsAt(events, t, lib2) {
+    const regs = defaultRegs(lib2);
+    for (const e of events) {
+      if (e.t > t) break;
+      regs[e.reg] = e.val;
+    }
+    return regs;
+  }
+
+  // core/blob.mjs
+  var DATA_BASE = 8192;
+  var DATA_LIMIT = 49152;
+  var HEADER_SIZE = 80;
+  var KEY_ROWS = [
+    ["DEL", "RETURN", "RIGHT", "F7", "F1", "F3", "F5", "DOWN"],
+    ["3", "W", "A", "4", "Z", "S", "E", "LSHIFT"],
+    ["5", "R", "D", "6", "C", "F", "T", "X"],
+    ["7", "Y", "G", "8", "B", "H", "U", "V"],
+    ["9", "I", "J", "0", "M", "K", "O", "N"],
+    ["+", "P", "L", "-", ".", ":", "@", ","],
+    ["POUND", "*", ";", "HOME", "RSHIFT", "=", "UP", "/"],
+    ["1", "LEFT", "CTRL", "2", "SPACE", "CBM", "Q", "STOP"]
+  ];
+  var KEY_CODES = Object.fromEntries(KEY_ROWS.flatMap((row, c) => row.map((k, r) => [k, c * 8 + r])));
+  function rle(bytes) {
+    const out = [];
+    let i = 0;
+    while (i < bytes.length) {
+      let run = 1;
+      while (i + run < bytes.length && bytes[i + run] === bytes[i] && run < 129) run++;
+      if (run >= 2) {
+        out.push(128 | run - 2, bytes[i]);
+        i += run;
+        continue;
+      }
+      const start = i;
+      while (i < bytes.length && i - start < 128 && !(i + 1 < bytes.length && bytes[i + 1] === bytes[i])) i++;
+      out.push(i - start - 1, ...bytes.subarray(start, i));
+    }
+    return out;
+  }
+  function record(rec) {
+    const out = [rec.dx & 255, rec.dy & 255, rec.w, rec.h, rec.cols ? 1 : 0];
+    for (let y = 0; y < rec.h; y++) {
+      out.push(...rec.codes.subarray(y * rec.w, (y + 1) * rec.w));
+      if (rec.cols) out.push(...rec.cols.subarray(y * rec.w, (y + 1) * rec.w));
+    }
+    return out;
+  }
+  function encodeShow(events, loop = false, duration = 0) {
+    const out = [];
+    let prev = 0;
+    const put = (dt, reg, val) => {
+      while (dt > 65535) {
+        out.push(255, 255, 254, 0);
+        dt -= 65535;
+      }
+      out.push(dt & 255, dt >> 8, reg, val);
+    };
+    for (const e of [...events].sort((p, q) => p.t - q.t)) {
+      const dt = Math.max(0, Math.round(e.t) - prev);
+      prev += dt;
+      put(dt, e.reg, e.val & 255);
+    }
+    let end = Math.max(prev, Math.round(duration));
+    if (loop) end = Math.max(end, prev + (prev > 0 ? 0 : 100), 100);
+    put(end - prev, 255, loop ? 1 : 0);
+    return out;
+  }
+  function keymap(lib2) {
+    const out = [];
+    for (const k of lib2.keys) {
+      const code = KEY_CODES[k.key];
+      if (code === void 0) throw new ActionError(`face file line ${k.lineNo}: there is no C64 key called "${k.key}"`);
+      let ops;
+      try {
+        ops = resolveTokens(k.actions, lib2);
+      } catch (e) {
+        throw new ActionError(`face file line ${k.lineNo}: ${e.message}`);
+      }
+      for (const op of ops) {
+        if (op.show !== void 0) out.push(code, 2, 0, op.show);
+        else if (op.sceneNext) out.push(code, 4, 0, 0);
+        else if (op.xor !== void 0) out.push(code, 3, op.reg, op.xor);
+        else if (op.val === void 0) throw new ActionError(`face file line ${k.lineNo}: a key can only =toggle this, not switch it on or off`);
+        else out.push(code, k.hold ? 1 : 0, op.reg, op.val);
+      }
+    }
+    if (out.length / 4 > 255) throw new ActionError("too many key bindings (255 register changes at most)");
+    out.push(255);
+    return out;
+  }
+  function buildBlob(lib2, shows = []) {
+    if (shows.length > 15) throw new Error("a program can hold 15 shows at most");
+    const bytes = [];
+    const at = () => DATA_BASE + bytes.length;
+    const put16 = (off, v) => {
+      bytes[off] = v & 255;
+      bytes[off + 1] = v >> 8;
+    };
+    const map = [];
+    for (let i = 0; i < HEADER_SIZE; i++) bytes.push(0);
+    bytes[0] = 73;
+    bytes[1] = 78;
+    bytes[2] = 81;
+    bytes[3] = 68;
+    bytes[4] = 1;
+    bytes[5] = lib2.mouth.length;
+    bytes[6] = lib2.eye.length;
+    bytes[7] = lib2.brow.length;
+    bytes[8] = lib2.prop.length;
+    bytes[9] = lib2.scenes.length;
+    bytes[10] = shows.length;
+    bytes[11] = lib2.ids.eye.closed ?? 0;
+    ["browL", "browR", "eyeL", "eyeR", "mouth"].forEach((p, i) => {
+      bytes[12 + i * 2] = lib2.parts[p].x;
+      bytes[13 + i * 2] = lib2.parts[p].y;
+    });
+    defaultRegs(lib2).forEach((v, i) => {
+      bytes[22 + i] = v;
+    });
+    const seen = /* @__PURE__ */ new Map();
+    const addRecord = (rec) => {
+      const data = record(rec), key = data.join(",");
+      if (!seen.has(key)) {
+        seen.set(key, at());
+        bytes.push(...data);
+      }
+      return seen.get(key);
+    };
+    const addTable = (headerOff, list, pick, label) => {
+      const start2 = bytes.length;
+      const addrs = list.map((e) => pick(e).map(addRecord));
+      put16(headerOff, at());
+      for (const four of addrs) for (const a of four) bytes.push(a & 255, a >> 8);
+      map.push([label, bytes.length - start2]);
+    };
+    addTable(52, lib2.mouth, (e) => e.recs, "mouth poses");
+    addTable(54, lib2.eye, (e) => e.recs, "eye poses (left)");
+    addTable(56, lib2.eye, (e) => e.recsR, "eye poses (right)");
+    addTable(58, lib2.brow, (e) => e.recs, "brow poses (left)");
+    addTable(60, lib2.brow, (e) => e.recsR, "brow poses (right)");
+    addTable(62, lib2.prop, (e) => e.recs, "props");
+    put16(68, at());
+    bytes.push(...lib2.eye.map((e) => e.flags.noblink ? 0 : 1));
+    put16(72, at());
+    bytes.push(...lib2.prop.map((e) => e.flags.attach ? 1 : 0));
+    let start = bytes.length;
+    put16(70, at());
+    bytes.push(...keymap(lib2));
+    map.push(["key bindings", bytes.length - start]);
+    start = bytes.length;
+    const sceneAddrs = lib2.scenes.map((s) => {
+      const a = at();
+      bytes.push(s.colors.bg, s.colors.a, s.colors.b, s.colors.border, ...rle(s.codes), ...rle(s.cols));
+      return a;
+    });
+    put16(64, at());
+    for (const a of sceneAddrs) bytes.push(a & 255, a >> 8);
+    map.push(["scenes", bytes.length - start]);
+    start = bytes.length;
+    const showAddrs = shows.map((s) => {
+      const a = at();
+      bytes.push(...encodeShow(s.events, s.loop, s.duration));
+      return a;
+    });
+    put16(66, at());
+    for (const a of showAddrs) bytes.push(a & 255, a >> 8);
+    map.push(["shows", bytes.length - start]);
+    if (at() > DATA_LIMIT)
+      throw new Error(`the program is ${at() - DATA_LIMIT} bytes too big for the C64. Remove a scene or shorten a show.`);
+    return { bytes: Uint8Array.from(bytes), map, free: DATA_LIMIT - at() };
+  }
+  function buildPrg(engine, blob2) {
+    const load = engine[0] | engine[1] << 8;
+    if (load !== 2049) throw new Error("the engine must load at $0801");
+    if (load + engine.length - 2 > DATA_BASE) throw new Error("the engine is too big");
+    const prg2 = new Uint8Array(2 + (DATA_BASE - load) + blob2.length);
+    prg2.set(engine, 0);
+    prg2.set(blob2, 2 + DATA_BASE - load);
+    return prg2;
+  }
+
+  // core/build.mjs
+  function joinFaces(texts) {
+    return texts.map((t) => t.replace(/\r/g, "").replace(/\s+$/, "")).join("\n\n") + "\n";
+  }
+
+  // core/compose.mjs
+  var asr1 = (v) => Math.floor(v / 2);
+  function drawRec(scr, rec, cx, cy) {
+    if (!rec || !rec.w) return;
+    for (let row = 0; row < rec.h; row++) {
+      const y = cy + rec.dy + row;
+      if (y < 0 || y >= CELLS_H) continue;
+      for (let col = 0; col < rec.w; col++) {
+        const x = cx + rec.dx + col;
+        if (x < 0 || x >= CELLS_W) continue;
+        const code = rec.codes[row * rec.w + col];
+        if (!code) continue;
+        scr.codes[y * CELLS_W + x] |= code;
+        if (rec.cols && rec.cols[row * rec.w + col]) scr.cols[y * CELLS_W + x] = rec.cols[row * rec.w + col];
+      }
+    }
+  }
+  function drawPose(scr, recs, px, py) {
+    if (!recs) return;
+    drawRec(scr, recs[(px & 1) + 2 * (py & 1)], asr1(px), asr1(py));
+  }
+  function compose(lib2, regs, extra = {}) {
+    const scr = { codes: new Uint8Array(CELLS_W * CELLS_H), cols: new Uint8Array(CELLS_W * CELLS_H).fill(9) };
+    const s = (n) => toSigned(regs[REG[n]]);
+    const fx = regs[REG.FX];
+    const scene = lib2.scenes[regs[REG.SCENE] - 1];
+    let colors = { bg: regs[REG.COL_BG] & 15, a: regs[REG.COL_A] & 15, b: regs[REG.COL_B] & 15, border: regs[REG.BORDER] & 15 };
+    if (scene) {
+      scr.codes.set(scene.codes);
+      scr.cols.set(scene.cols);
+      colors = { ...scene.colors };
+    }
+    const fxX = s("FACE_X"), fxY = s("FACE_Y");
+    if (!(fx & FX.HIDE_FACE) && (!scene || fx & FX.FACE_OVER_SCENE)) {
+      const P = lib2.parts;
+      const eyeOf = (id) => {
+        const e = lib2.eye[id];
+        if (extra.blink && e && !e.flags.noblink && lib2.ids.eye.closed !== void 0) return lib2.eye[lib2.ids.eye.closed];
+        return e;
+      };
+      const bl = lib2.brow[regs[REG.BROW_L]], br = lib2.brow[regs[REG.BROW_R]];
+      const el2 = eyeOf(regs[REG.EYE_L]), er = eyeOf(regs[REG.EYE_R]);
+      const mo = lib2.mouth[regs[REG.MOUTH]];
+      if (bl) drawPose(scr, bl.recs, P.browL.x + fxX, P.browL.y + fxY + s("BROW_LY"));
+      if (br) drawPose(scr, br.recsR, P.browR.x + fxX, P.browR.y + fxY + s("BROW_RY"));
+      if (el2) drawPose(scr, el2.recs, P.eyeL.x + fxX + s("EYE_X"), P.eyeL.y + fxY + s("EYE_Y"));
+      if (er) drawPose(scr, er.recsR, P.eyeR.x + fxX + s("EYE_X"), P.eyeR.y + fxY + s("EYE_Y"));
+      if (mo) drawPose(scr, mo.recs, P.mouth.x + fxX, P.mouth.y + fxY + s("MOUTH_Y"));
+    }
+    for (const n of ["PROP1", "PROP2", "PROP3"]) {
+      const p = lib2.prop[regs[REG[n]]];
+      if (!p || !p.img.w) continue;
+      const follow = p.flags.attach ? [fxX, fxY] : [0, 0];
+      drawPose(scr, p.recs, s(n + "_X") + follow[0], s(n + "_Y") + follow[1]);
+    }
+    if (fx & FX.SNOW) {
+      for (const f of [...extra.snow || []].reverse()) {
+        if (f.x < 0 || f.y < 0 || f.x >= PIX_W || f.y >= PIX_H) continue;
+        const cell = (f.y >> 1) * CELLS_W + (f.x >> 1);
+        if (scr.codes[cell]) continue;
+        scr.codes[cell] = 3 << 6 - ((f.x & 1) + 2 * (f.y & 1)) * 2;
+        scr.cols[cell] = 9;
+      }
+    }
+    return { ...scr, ...colors };
+  }
+  function cellsToPixels(scr) {
+    const out = new Uint8Array(PIX_W * PIX_H);
+    for (let cy = 0; cy < CELLS_H; cy++)
+      for (let cx = 0; cx < CELLS_W; cx++) {
+        const code = scr.codes[cy * CELLS_W + cx], col = scr.cols[cy * CELLS_W + cx] & 7;
+        for (let q = 0; q < 4; q++) {
+          const v = code >> 6 - q * 2 & 3;
+          out[(cy * 2 + (q >> 1)) * PIX_W + cx * 2 + (q & 1)] = v === 0 ? scr.bg : v === 1 ? scr.a : v === 2 ? scr.b : col;
+        }
+      }
+    return out;
+  }
+
+  // core/trlink.mjs
+  var ACK = 25804;
+  var FAIL = 39807;
+  var T = {
+    ping: 25685,
+    version: 25718,
+    fwCheck: 25824,
+    reset: 25838,
+    launch: 25668,
+    post: 25787,
+    del: 25807,
+    write: 25851,
+    read: 25853,
+    pauseOn: 25649,
+    pauseOff: 25648
+  };
+  var text = (bytes) => String.fromCharCode(...bytes);
+  var cstr = (s) => [...s].map((c) => c.charCodeAt(0) & 255).concat(0);
+  var be = (v, n) => Array.from({ length: n }, (_, i) => v >>> 8 * (n - 1 - i) & 255);
+  var TRError = class extends Error {
+  };
+  var TeensyROM = class {
+    constructor(port) {
+      this.port = port;
+      this.busy = Promise.resolve();
+    }
+    /** Run one exchange at a time, in order. */
+    run(fn) {
+      const p = this.busy.then(fn, fn);
+      this.busy = p.catch(() => {
+      });
+      return p;
+    }
+    async send(token, payload = []) {
+      await this.port.write(Uint8Array.from([token >> 8, token & 255, ...payload]));
+    }
+    async line(timeout = 400) {
+      const out = [];
+      for (; ; ) {
+        const b = await this.port.read(1, timeout);
+        if (!b.length) break;
+        out.push(b[0]);
+        if (b[0] === 10 && out.length > 2) break;
+      }
+      return text(out).trim();
+    }
+    async ack(what, timeout = 3e3) {
+      const r = await this.port.read(2, timeout);
+      if (r.length < 2) throw new TRError(`${what}: no answer from the TeensyROM`);
+      const v = r[0] | r[1] << 8;
+      if (v === ACK) return;
+      const why = await this.line();
+      throw new TRError(v === FAIL ? `${what}: the TeensyROM said no${why ? ` (${why})` : ""}` : `${what}: unexpected answer ${v.toString(16)} ${why}`);
+    }
+    /** Firmware and machine description, e.g. "TeensyROM v0.9.1 ... Boot: complete". */
+    version() {
+      return this.run(async () => {
+        await this.port.flush();
+        await this.send(T.version);
+        await this.ack("version");
+        let s = "", l;
+        while (l = await this.line(250)) s += l + "\n";
+        return s.trim();
+      });
+    }
+    /** Write bytes into C64 memory while the C64 runs. */
+    poke(addr, bytes) {
+      return this.run(async () => {
+        await this.send(T.write, [...be(addr, 2), ...be(bytes.length, 2), ...bytes]);
+        await this.ack("write memory");
+      });
+    }
+    /** Read C64 memory. */
+    peek(addr, len) {
+      return this.run(async () => {
+        await this.send(T.read, [...be(addr, 2), ...be(len, 2)]);
+        await this.ack("read memory");
+        const data = await this.port.read(len, 3e3);
+        if (data.length < len) throw new TRError("read memory: the answer was cut short");
+        return data;
+      });
+    }
+    reset() {
+      return this.run(async () => {
+        await this.send(T.reset);
+        await this.line(1e3);
+      });
+    }
+    /** Copy a file onto the TeensyROM's SD card (sd = true) or USB stick. Replaces one of the same name. */
+    postFile(path, data, sd = true) {
+      return this.run(async () => {
+        await this.port.flush();
+        await this.send(T.del);
+        await this.ack("delete old file");
+        await this.port.write(Uint8Array.from([sd ? 1 : 0, ...cstr(path)]));
+        const r = await this.port.read(2, 3e3);
+        if (r.length === 2 && (r[0] | r[1] << 8) !== ACK) await this.line();
+        await this.port.flush();
+        let sum = 0;
+        for (const b of data) sum = sum + b & 65535;
+        await this.send(T.post);
+        await this.ack("send file");
+        await this.port.write(Uint8Array.from([...be(data.length, 4), ...be(sum, 2), sd ? 1 : 0, ...cstr(path)]));
+        await this.ack("send file (name)");
+        for (let o = 0; o < data.length; o += 4096) await this.port.write(data.subarray(o, o + 4096));
+        await this.ack("send file (contents)", 15e3);
+      });
+    }
+    /** Start a file that is on the SD card / USB stick. */
+    launch(path, sd = true) {
+      return this.run(async () => {
+        await this.send(T.launch);
+        await this.ack("launch");
+        await this.port.write(Uint8Array.from([sd ? 1 : 0, ...cstr(path)]));
+        await this.ack("launch (name)");
+      });
+    }
+    // ---- the INQUE program ----------------------------------------------------
+    /** True when the face program is running on the C64. */
+    async faceRunning() {
+      try {
+        return text(await this.peek(ADDR.SIG, 4)) === SIGNATURE;
+      } catch {
+        return false;
+      }
+    }
+    /** Send the program and wait until it runs. */
+    async install(prg2, path = "/inque/inque.prg", sd = true) {
+      await this.postFile(path, prg2, sd);
+      await this.launch(path, sd);
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 250));
+        if (await this.faceRunning()) return;
+      }
+      throw new TRError("the program was sent but did not start");
+    }
+    /** Write all face registers (27 bytes). */
+    setRegs(regs) {
+      return this.poke(ADDR.REG, regs.subarray(0, NREG));
+    }
+    /** Start stored show n (1-15) from ms, or stop with n = 0. */
+    async trigger(n, fromMs = 0) {
+      const old = (await this.peek(ADDR.TRIG, 1))[0];
+      await this.poke(ADDR.SEEK, [fromMs & 255, fromMs >> 8 & 255, fromMs >> 16 & 255]);
+      await this.poke(ADDR.TRIG, [old + 16 & 240 | n & 15]);
+    }
+    /** { playing, show, timeMs, frame, standard } */
+    async status() {
+      const s = await this.peek(ADDR.FRAME, 8);
+      return { frame: s[0] | s[1] << 8, playing: !!(s[2] & 1), standard: ["PAL", "NTSC", "old NTSC"][s[2] >> 4 & 3], show: s[3], timeMs: s[4] | s[5] << 8 | s[6] << 16 };
+    }
+  };
+
+  // core/zip.mjs
+  var CRC = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(data) {
+    let c = 4294967295;
+    for (let i = 0; i < data.length; i++) c = CRC[(c ^ data[i]) & 255] ^ c >>> 8;
+    return (c ^ 4294967295) >>> 0;
+  }
+  var enc = (s) => new TextEncoder().encode(s);
+  function zip(files2) {
+    const parts = [], central = [];
+    let offset = 0;
+    const u16 = (v) => [v & 255, v >> 8 & 255], u32 = (v) => [v & 255, v >>> 8 & 255, v >>> 16 & 255, v >>> 24 & 255];
+    for (const f of files2) {
+      const data = typeof f.data === "string" ? enc(f.data) : f.data, name = enc(f.name), crc = crc32(data);
+      const head = [...u32(67324752), ...u16(20), ...u16(2048), ...u16(0), ...u16(0), ...u16(33), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)];
+      parts.push(Uint8Array.from(head), name, data);
+      central.push(Uint8Array.from([
+        ...u32(33639248),
+        ...u16(20),
+        ...u16(20),
+        ...u16(2048),
+        ...u16(0),
+        ...u16(0),
+        ...u16(33),
+        ...u32(crc),
+        ...u32(data.length),
+        ...u32(data.length),
+        ...u16(name.length),
+        ...u16(0),
+        ...u16(0),
+        ...u16(0),
+        ...u16(0),
+        ...u32(0),
+        ...u32(offset)
+      ]), name);
+      offset += head.length + name.length + data.length;
+    }
+    const csize = central.reduce((n, p) => n + p.length, 0);
+    const end = Uint8Array.from([...u32(101010256), ...u16(0), ...u16(0), ...u16(files2.length), ...u16(files2.length), ...u32(csize), ...u32(offset), ...u16(0)]);
+    const all = [...parts, ...central, end], out = new Uint8Array(all.reduce((n, p) => n + p.length, 0));
+    let o = 0;
+    for (const p of all) {
+      out.set(p, o);
+      o += p.length;
+    }
+    return out;
+  }
+
+  // core/d64.mjs
+  var SECTORS = (t) => t <= 17 ? 21 : t <= 24 ? 19 : t <= 30 ? 18 : 17;
+  var offsetOf = (t, s) => {
+    let o = 0;
+    for (let i = 1; i < t; i++) o += SECTORS(i);
+    return (o + s) * 256;
+  };
+  var petscii = (s, len) => {
+    const out = new Array(len).fill(160);
+    [...s.toUpperCase()].slice(0, len).forEach((c, i) => {
+      out[i] = c.charCodeAt(0) & 127;
+    });
+    return out;
+  };
+  function d64(name, prg2, diskName = "INQUE", id = "26") {
+    const img = new Uint8Array(174848);
+    const used = /* @__PURE__ */ new Map();
+    const take = (t, s) => {
+      if (!used.has(t)) used.set(t, /* @__PURE__ */ new Set());
+      used.get(t).add(s);
+    };
+    take(18, 0);
+    take(18, 1);
+    const order = [];
+    for (let d = 1; d <= 17; d++) {
+      order.push(18 - d);
+      if (18 + d <= 35) order.push(18 + d);
+    }
+    const blocks = [];
+    const need = Math.max(1, Math.ceil(prg2.length / 254));
+    for (const t of order) {
+      let s = 0;
+      const n = SECTORS(t), mine = /* @__PURE__ */ new Set();
+      while (blocks.length < need && mine.size < n) {
+        while (mine.has(s)) s = (s + 1) % n;
+        mine.add(s);
+        take(t, s);
+        blocks.push([t, s]);
+        s = (s + 10) % n;
+      }
+      if (blocks.length >= need) break;
+    }
+    if (blocks.length < need) throw new Error("the program does not fit on a disk");
+    blocks.forEach(([t, s], i) => {
+      const o = offsetOf(t, s), chunk = prg2.subarray(i * 254, i * 254 + 254);
+      if (i + 1 < blocks.length) {
+        img[o] = blocks[i + 1][0];
+        img[o + 1] = blocks[i + 1][1];
+      } else {
+        img[o] = 0;
+        img[o + 1] = chunk.length + 1;
+      }
+      img.set(chunk, o + 2);
+    });
+    const bam = offsetOf(18, 0);
+    img[bam] = 18;
+    img[bam + 1] = 1;
+    img[bam + 2] = 65;
+    for (let t = 1; t <= 35; t++) {
+      const n = SECTORS(t), u = used.get(t) || /* @__PURE__ */ new Set();
+      let bits = 0;
+      for (let s = 0; s < n; s++) if (!u.has(s)) bits |= 1 << s;
+      img.set([n - u.size, bits & 255, bits >> 8 & 255, bits >> 16 & 255], bam + 4 * t);
+    }
+    img.set(petscii(diskName, 16), bam + 144);
+    img.set([160, 160, ...petscii(id, 2), 160, 50, 65, 160, 160, 160, 160], bam + 160);
+    const dir = offsetOf(18, 1);
+    img[dir] = 0;
+    img[dir + 1] = 255;
+    img[dir + 2] = 130;
+    img[dir + 3] = blocks[0][0];
+    img[dir + 4] = blocks[0][1];
+    img.set(petscii(name, 16), dir + 5);
+    img[dir + 30] = need & 255;
+    img[dir + 31] = need >> 8;
+    return img;
+  }
+
+  // studio/app.mjs
+  function capture(el2, e) {
+    try {
+      el2.setPointerCapture(e.pointerId);
+    } catch {
+    }
+  }
+  var $ = (id) => document.getElementById(id);
+  function el(tag, props = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v);
+    }
+    for (const kid of kids) n.append(kid);
+    return n;
+  }
+  var engineBytes = Uint8Array.from(atob(ENGINE), (c) => c.charCodeAt(0));
+  var inFrame = !!(window.claude && typeof window.claude.use === "function");
+  var BUILT_IN_FACE = joinFaces(FACES);
+  var MACROS = /* @__PURE__ */ new Set(["blink", "nod", "shake", "wiggle", "bob", "float", "sing", "say"]);
+  var LS_KEY = "inque-studio-1";
+  var S = { shows: SHOWS.map((s) => ({ ...s })), cur: 0, lyrics: "", face: null };
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (saved && Array.isArray(saved.shows) && saved.shows.length) Object.assign(S, { shows: saved.shows, cur: Math.min(saved.cur | 0, saved.shows.length - 1), lyrics: saved.lyrics || "", face: saved.face || null });
+  } catch {
+  }
+  var saveTimer = 0;
+  function changed(what = "show") {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify(S));
+      } catch {
+      }
+      cloud.push(what);
+    }, 600);
+  }
+  var lib = null;
+  var compiledAll = [];
+  var compiled = null;
+  var blob = null;
+  var prg = null;
+  var buildError = "";
+  var faceError = "";
+  var libText = null;
+  var faceText = () => S.face ?? BUILT_IN_FACE;
+  function rebuild() {
+    const text2 = faceText();
+    if (text2 !== libText) {
+      try {
+        lib = parseFace(text2);
+        libText = text2;
+        faceError = "";
+        buildPads();
+        buildKeys();
+        fillDrawNames();
+      } catch (e) {
+        faceError = e.message;
+        if (!lib) {
+          S.face = null;
+          lib = parseFace(BUILT_IN_FACE);
+          libText = BUILT_IN_FACE;
+          buildPads();
+          buildKeys();
+          fillDrawNames();
+        }
+      }
+    }
+    compiledAll = S.shows.map((s) => compileShow(s.text, lib));
+    compiled = compiledAll[S.cur];
+    try {
+      blob = buildBlob(lib, compiledAll.map((c) => ({ events: c.events, loop: c.meta.loop, duration: c.duration })));
+      prg = buildPrg(engineBytes, blob.bytes);
+      buildError = "";
+    } catch (e) {
+      prg = null;
+      buildError = e.message;
+    }
+    showErrors();
+    showFacts();
+    $("brief").value = brief();
+    $("face-error").textContent = faceError;
+    stripDirty = true;
+  }
+  var rebuildTimer = 0;
+  var rebuildSoon = () => {
+    clearTimeout(rebuildTimer);
+    rebuildTimer = setTimeout(rebuild, 220);
+  };
+  var audio = $("audio");
+  var hasAudio = false;
+  var audioMs = 0;
+  var peaks = null;
+  var mono = null;
+  var monoRate = 0;
+  var clock = { playing: false, base: 0, started: 0 };
+  var now = () => hasAudio ? audio.currentTime * 1e3 : clock.playing ? clock.base + performance.now() - clock.started : clock.base;
+  var playing = () => hasAudio ? !audio.paused : clock.playing;
+  var totalMs = () => Math.max(compiled ? compiled.duration + 1500 : 0, audioMs, 1e4);
+  function play() {
+    clearManual();
+    if (hasAudio) audio.play().catch(() => toast("The browser would not start the sound. Tap Play again."));
+    else {
+      if (clock.base >= totalMs() - 50) clock.base = 0;
+      clock.started = performance.now();
+      clock.playing = true;
+    }
+  }
+  function pause() {
+    if (hasAudio) audio.pause();
+    else {
+      clock.base = now();
+      clock.playing = false;
+    }
+  }
+  function seek(ms) {
+    ms = Math.max(0, Math.min(totalMs(), ms));
+    if (hasAudio) audio.currentTime = ms / 1e3;
+    else {
+      clock.base = ms;
+      clock.started = performance.now();
+    }
+  }
+  $("play").addEventListener("click", () => playing() ? pause() : play());
+  $("rewind").addEventListener("click", () => seek(0));
+  var recording = false;
+  $("rec").addEventListener("click", () => {
+    recording = !recording;
+    $("rec").setAttribute("aria-pressed", recording);
+    $("rec").textContent = recording ? "Recording" : "Record";
+    $("monitor-note").textContent = recording ? "Recording your moves" : "";
+  });
+  $("song").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    pause();
+    audio.src = URL.createObjectURL(file);
+    hasAudio = true;
+    audioMs = 0;
+    peaks = null;
+    mono = null;
+    $("song-label").textContent = file.name.length > 26 ? file.name.slice(0, 24) + "…" : file.name;
+    $("song-hint").textContent = "Reading the sound…";
+    audio.addEventListener("loadedmetadata", () => {
+      audioMs = (audio.duration || 0) * 1e3;
+      stripDirty = true;
+    }, { once: true });
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Ctx();
+      const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+      ctx.close?.();
+      const step = Math.max(1, Math.floor(buf.sampleRate / 11025)), n = Math.floor(buf.length / step);
+      mono = new Float32Array(n);
+      monoRate = buf.sampleRate / step;
+      for (let c = 0; c < buf.numberOfChannels; c++) {
+        const d = buf.getChannelData(c);
+        for (let i = 0; i < n; i++) {
+          let s = 0;
+          for (let k = 0; k < step; k++) s += d[i * step + k];
+          mono[i] += s / step / buf.numberOfChannels;
+        }
+      }
+      const per = Math.floor(monoRate / 100);
+      peaks = new Float32Array(Math.floor(n / per));
+      for (let i = 0; i < peaks.length; i++) {
+        let m = 0;
+        for (let k = 0; k < per; k++) m = Math.max(m, Math.abs(mono[i * per + k]));
+        peaks[i] = m;
+      }
+      audioMs = buf.duration * 1e3;
+      $("song-hint").textContent = `${formatTime(audioMs)} long. It stays on this device.`;
+    } catch {
+      $("song-hint").textContent = "It plays, but the wave picture could not be made from this file.";
+    }
+    stripDirty = true;
+  });
+  var manual = /* @__PURE__ */ new Map();
+  var held = /* @__PURE__ */ new Map();
+  var overlay = null;
+  var shown = new Uint8Array(NREG);
+  var shownKey = "";
+  function clearManual() {
+    manual.clear();
+    overlay = null;
+    $("manual-hint").textContent = "";
+  }
+  $("reset-face").addEventListener("click", clearManual);
+  function opsFor(line) {
+    const [name, ...args] = line.trim().split(/[\s,]+/);
+    return resolveAction(name.toLowerCase(), args, lib);
+  }
+  function applyOps(regs, ops) {
+    for (const o of ops) {
+      if (o.reg === void 0) continue;
+      if (o.val !== void 0) regs[o.reg] = o.val;
+      else if (o.on !== void 0) regs[o.reg] |= o.on;
+      else if (o.off !== void 0) regs[o.reg] &= ~o.off;
+    }
+  }
+  function currentRegs(t) {
+    const regs = regsAt(compiled.events, t, lib);
+    for (const [r, v] of manual) regs[r] = v;
+    if (overlay) {
+      const dt = performance.now() - overlay.start;
+      if (dt > overlay.length) overlay = null;
+      else {
+        const o = regsAt(overlay.events, dt, lib);
+        for (let r = 0; r < NREG; r++) if (o[r] !== overlay.base[r]) regs[r] = r === REG.FACE_X || r === REG.FACE_Y || r >= REG.MOUTH_Y && r <= REG.BROW_RY ? regs[r] + o[r] - overlay.base[r] & 255 : o[r];
+      }
+    }
+    for (const h of held.values()) applyOps(regs, h.ops);
+    return regs;
+  }
+  function act(line) {
+    const name = line.split(/\s+/)[0];
+    if (recording) {
+      addLine(`${formatTime(now())}  ${line}`);
+      return;
+    }
+    if (MACROS.has(name)) {
+      const c = compileShow(`0 ${line}`, lib);
+      if (!c.errors.length) overlay = { events: c.events, start: performance.now(), length: c.duration + 30, base: defaultRegs(lib) };
+      return;
+    }
+    const regs = currentRegs(now());
+    let ops;
+    try {
+      ops = opsFor(line);
+    } catch (e) {
+      toast(e.message);
+      return;
+    }
+    const before = Uint8Array.from(regs);
+    applyOps(regs, ops);
+    for (let r = 0; r < NREG; r++) if (regs[r] !== before[r] || ops.some((o) => o.reg === r)) manual.set(r, regs[r]);
+    $("manual-hint").textContent = "Set by hand. Play, or this button, returns to the script.";
+  }
+  function holdStart(key, line) {
+    if (held.has(key)) return;
+    try {
+      held.set(key, { ops: opsFor(line), t0: now(), wall: performance.now(), line });
+    } catch (e) {
+      toast(e.message);
+    }
+  }
+  function holdEnd(key) {
+    const h = held.get(key);
+    if (!h) return;
+    held.delete(key);
+    if (recording) {
+      const dur = Math.max(70, playing() ? now() - h.t0 : performance.now() - h.wall);
+      addLine(`${formatTime(h.t0)}-${formatTime(h.t0 + dur)}  ${h.line}`);
+    }
+  }
+  var history = [];
+  function addLine(line) {
+    const show = S.shows[S.cur];
+    show.text = show.text.replace(/\s*$/, "\n") + line + "\n";
+    history.push(line);
+    $("script").value = show.text;
+    changed();
+    rebuild();
+    return line;
+  }
+  function removeLine(line) {
+    const show = S.shows[S.cur], at = show.text.lastIndexOf(line + "\n");
+    if (at < 0) return false;
+    show.text = show.text.slice(0, at) + show.text.slice(at + line.length + 1);
+    $("script").value = show.text;
+    changed();
+    rebuild();
+    return true;
+  }
+  var stage = $("stage");
+  var sctx = stage.getContext("2d");
+  var stageImg = sctx.createImageData(80, 50);
+  var rgb = (i) => C64_RGB[i & 15];
+  function paint(ctx, img, regs, extra) {
+    const scr = compose(lib, regs, extra), pix = cellsToPixels(scr);
+    for (let i = 0; i < pix.length; i++) {
+      const c = rgb(pix[i]);
+      img.data[i * 4] = c[0];
+      img.data[i * 4 + 1] = c[1];
+      img.data[i * 4 + 2] = c[2];
+      img.data[i * 4 + 3] = 255;
+    }
+    return scr;
+  }
+  var blink = { next: performance.now() + 2500, until: 0 };
+  var flakes = Array.from({ length: 24 }, (_, i) => ({ x: i * 37 % 80, y: i * 23 % 50 }));
+  var snowAt = 0;
+  function frame() {
+    const t = now(), pn = performance.now();
+    if (!hasAudio && clock.playing && compiled.meta.loop && t >= Math.max(100, compiled.duration)) seek(0);
+    else if (!hasAudio && clock.playing && t >= totalMs()) {
+      clock.base = totalMs();
+      clock.playing = false;
+    }
+    const regs = currentRegs(t);
+    if (regs[REG.FX] & FX.AUTOBLINK) {
+      if (pn > blink.next) {
+        blink.until = pn + 110;
+        blink.next = pn + 2e3 + Math.random() * 4e3;
+      }
+    } else blink.until = 0;
+    if (regs[REG.FX] & FX.SNOW && pn - snowAt > 66) {
+      snowAt = pn;
+      flakes.forEach((f, i) => {
+        f.y += 1 + (i & 1 && Math.random() < 0.5 ? 1 : 0);
+        if (f.y >= 50) {
+          f.y = 0;
+          f.x = Math.floor(Math.random() * 80);
+        } else if (Math.random() < 0.12) f.x = Math.max(0, Math.min(79, f.x + (Math.random() < 0.5 ? -1 : 1)));
+      });
+    }
+    const scr = paint(sctx, stageImg, regs, { blink: pn < blink.until, snow: flakes });
+    const b = rgb(scr.border);
+    sctx.fillStyle = `rgb(${b[0]},${b[1]},${b[2]})`;
+    sctx.fillRect(0, 0, 96, 66);
+    sctx.putImageData(stageImg, 8, 8);
+    $("clock").textContent = formatTime(t);
+    const isPlaying = playing();
+    if ($("play").textContent !== (isPlaying ? "Pause" : "Play")) $("play").textContent = isPlaying ? "Pause" : "Play";
+    const key = regs.join();
+    if (key !== shownKey) {
+      shownKey = key;
+      shown = regs;
+      lightPads();
+      link.mirror(regs);
+    }
+    drawStrips(t);
+    tapper.show();
+    requestAnimationFrame(frame);
+  }
+  var TRACK_COLOR = { expr: "#b783d6", brows: "#8d9bff", eyes: "#6fd6cf", mouth: "#e58fc0", move: "#f0b04a", props: "#9fd67a", scene: "#7fb6ff" };
+  var stripDirty = true;
+  var lastStripT = -1;
+  function fit(canvas) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(canvas.clientWidth * dpr), h = Math.round(+canvas.getAttribute("height") * dpr);
+    if (canvas.width !== w || canvas.dataset.h !== String(h)) {
+      canvas.width = w;
+      canvas.height = h;
+      canvas.dataset.h = h;
+      canvas.style.height = canvas.getAttribute("height") + "px";
+    }
+    return { ctx: canvas.getContext("2d"), w, h, dpr };
+  }
+  var SPAN_BEFORE = 3e3;
+  var SPAN_AFTER = 7e3;
+  function drawStrips(t) {
+    if (!stripDirty && Math.abs(t - lastStripT) < 8) return;
+    stripDirty = false;
+    lastStripT = t;
+    {
+      const { ctx, w, h, dpr } = fit($("detail"));
+      ctx.clearRect(0, 0, w, h);
+      const t0 = t - SPAN_BEFORE, span = SPAN_BEFORE + SPAN_AFTER, X = (ms) => (ms - t0) / span * w;
+      const foot = 16 * dpr, rowH = (h - foot) / TRACK_NAMES.length;
+      if (peaks) {
+        ctx.fillStyle = "rgba(157,152,189,0.28)";
+        const i0 = Math.max(0, Math.floor(t0 / 10)), i1 = Math.min(peaks.length, Math.ceil((t0 + span) / 10));
+        for (let i = i0; i < i1; i++) {
+          const a = peaks[i] * (h - foot) * 0.5;
+          ctx.fillRect(X(i * 10), (h - foot) / 2 - a, Math.max(1, w / span * 10), a * 2);
+        }
+      }
+      ctx.font = `${10 * dpr}px ui-monospace, Menlo, monospace`;
+      ctx.textBaseline = "middle";
+      TRACK_NAMES.forEach((name, r) => {
+        ctx.fillStyle = "rgba(255,255,255,0.03)";
+        if (r % 2) ctx.fillRect(0, r * rowH, w, rowH);
+        for (const m of compiled.marks) {
+          if (m.track !== name) continue;
+          const a = m.t0, b = m.t1 ?? m.t0;
+          if (b < t0 || a > t0 + span) continue;
+          const x0 = X(a), x1 = Math.max(X(b), x0 + 3 * dpr);
+          ctx.fillStyle = TRACK_COLOR[name];
+          ctx.globalAlpha = m.t1 === void 0 ? 1 : 0.8;
+          ctx.fillRect(x0, r * rowH + 2 * dpr, x1 - x0, rowH - 4 * dpr);
+          ctx.globalAlpha = 1;
+          const label = m.label.replace(/^(mouth|eyes|brows|expr|scene) /, "");
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x0, r * rowH, m.t1 === void 0 ? 90 * dpr : x1 - x0, rowH);
+          ctx.clip();
+          ctx.fillStyle = m.t1 === void 0 ? TRACK_COLOR[name] : "#14121f";
+          ctx.fillText(label, x0 + (m.t1 === void 0 ? 5 : 3) * dpr, r * rowH + rowH / 2 + dpr);
+          ctx.restore();
+        }
+        ctx.fillStyle = "rgba(157,152,189,0.75)";
+        ctx.fillText(name, 4 * dpr, r * rowH + rowH / 2 + dpr);
+      });
+      ctx.fillStyle = "#9d98bd";
+      for (let s = Math.ceil(t0 / 1e3); s * 1e3 < t0 + span; s++) if (s >= 0) {
+        ctx.fillRect(X(s * 1e3), h - foot, dpr, 4 * dpr);
+        ctx.fillText(formatTime(s * 1e3).slice(0, -3), X(s * 1e3) + 3 * dpr, h - foot / 2 + dpr);
+      }
+      ctx.fillStyle = "#e6e3f4";
+      ctx.fillRect(X(t) - dpr, 0, 2 * dpr, h);
+    }
+    {
+      const { ctx, w, h, dpr } = fit($("overview"));
+      ctx.clearRect(0, 0, w, h);
+      const total = totalMs(), X = (ms) => ms / total * w;
+      if (peaks) {
+        ctx.fillStyle = "rgba(157,152,189,0.45)";
+        const per = Math.max(1, Math.floor(peaks.length / w));
+        for (let x = 0; x < w; x++) {
+          let m = 0;
+          const i = Math.floor(x / w * (total / 10));
+          for (let k = 0; k < per && i + k < peaks.length; k++) m = Math.max(m, peaks[i + k]);
+          ctx.fillRect(x, h / 2 - m * h / 2, 1, Math.max(1, m * h));
+        }
+      }
+      for (const m of compiled.marks) {
+        ctx.fillStyle = TRACK_COLOR[m.track];
+        ctx.globalAlpha = 0.85;
+        const y = TRACK_NAMES.indexOf(m.track) / TRACK_NAMES.length * h;
+        ctx.fillRect(X(m.t0), y, Math.max(dpr, X(m.t1 ?? m.t0) - X(m.t0)), h / TRACK_NAMES.length);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#e6e3f4";
+      ctx.fillRect(X(t) - dpr, 0, 2 * dpr, h);
+    }
+  }
+  function scrub(canvas, toTime) {
+    let grab = null;
+    canvas.addEventListener("pointerdown", (e) => {
+      capture(canvas, e);
+      grab = { x: e.clientX, t: now() };
+      toTime(e, grab, true);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (grab) toTime(e, grab, false);
+    });
+    const end = () => {
+      grab = null;
+    };
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", end);
+  }
+  scrub($("overview"), (e) => {
+    const r = $("overview").getBoundingClientRect();
+    seek((e.clientX - r.left) / r.width * totalMs());
+  });
+  scrub($("detail"), (e, grab, first) => {
+    if (first) return;
+    const r = $("detail").getBoundingClientRect();
+    seek(grab.t - (e.clientX - grab.x) / r.width * (SPAN_BEFORE + SPAN_AFTER));
+  });
+  window.addEventListener("resize", () => {
+    stripDirty = true;
+  });
+  var padList = [];
+  var keyHints = /* @__PURE__ */ new Map();
+  function thumb(regs, crop, scale = 1) {
+    const full = document.createElement("canvas");
+    full.width = 80;
+    full.height = 50;
+    const fctx = full.getContext("2d"), img = fctx.createImageData(80, 50);
+    paint(fctx, img, regs, {});
+    fctx.putImageData(img, 0, 0);
+    const c = document.createElement("canvas");
+    c.width = crop.w * scale;
+    c.height = crop.h * scale;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(full, crop.x, crop.y, crop.w, crop.h, 0, 0, c.width, c.height);
+    return c;
+  }
+  function buildPads() {
+    const host = $("pads");
+    host.textContent = "";
+    padList = [];
+    const base = () => {
+      const r = defaultRegs(lib);
+      r[REG.FX] = 0;
+      return r;
+    };
+    const withOps = (line) => {
+      const r = base();
+      try {
+        applyOps(r, opsFor(line));
+      } catch {
+      }
+      return r;
+    };
+    const P = lib.parts, WHOLE = { x: 0, y: 0, w: 80, h: 50 };
+    const clampBox = (b) => {
+      const x = Math.max(0, b.x), y = Math.max(0, b.y);
+      return { x, y, w: Math.min(80 - x, b.w), h: Math.min(50 - y, b.h) };
+    };
+    const mouthBox = clampBox({ x: P.mouth.x - 2, y: P.mouth.y - 1, w: P.mouth.w + 4, h: P.mouth.h + 2 });
+    const eyeBox = clampBox({ x: P.eyeL.x - 2, y: P.eyeL.y - 1, w: P.eyeR.x + P.eyeR.w - P.eyeL.x + 4, h: P.eyeL.h + 2 });
+    const browBox = clampBox({ x: P.browL.x - 2, y: P.browL.y - 1, w: P.browR.x + P.browR.w - P.browL.x + 4, h: P.browL.h + 2 });
+    const group = (title, hint, pads) => {
+      const grid = el("div", { class: "pads" });
+      for (const p of pads) {
+        const b = el("button", { type: "button", class: "pad" + (p.canvas ? "" : " word") });
+        if (p.canvas) b.append(p.canvas);
+        b.append(el("span", { text: p.label }));
+        const k = keyHints.get(p.line);
+        if (k) b.append(el("span", { class: "key", text: k }));
+        if (p.hold) {
+          const id = "pad:" + p.line;
+          b.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            capture(b, e);
+            b.classList.add("on");
+            holdStart(id, p.line);
+          });
+          const up = () => {
+            b.classList.remove("on");
+            holdEnd(id);
+          };
+          b.addEventListener("pointerup", up);
+          b.addEventListener("pointercancel", up);
+          b.addEventListener("keydown", (e) => {
+            if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+              e.preventDefault();
+              holdStart(id, p.line);
+            }
+          });
+          b.addEventListener("keyup", (e) => {
+            if (e.key === " " || e.key === "Enter") holdEnd(id);
+          });
+          b.addEventListener("contextmenu", (e) => e.preventDefault());
+        } else b.addEventListener("click", () => act(typeof p.line === "function" ? p.line() : p.line));
+        if (p.on) padList.push({ b, on: p.on });
+        grid.append(b);
+      }
+      host.append(el("div", { class: "group" }, el("div", { class: "group-head" }, el("h2", { text: title }), el("span", { class: "hint", text: hint })), grid));
+    };
+    group("Faces", "tap", Object.keys(lib.exprs).map((n) => ({ label: n, line: `expr ${n}`, canvas: thumb(withOps(`expr ${n}`), WHOLE) })));
+    group("Mouth", "hold for as long as the sound", lib.mouth.map((e, i) => ({ label: e.name, line: `mouth ${e.name}`, hold: true, canvas: thumb(withOps(`mouth ${e.name}`), mouthBox, 2), on: (r) => r[REG.MOUTH] === i })));
+    group("Eyes", "tap", [
+      ...lib.eye.map((e, i) => ({ label: e.name, line: `eyes ${e.name}`, canvas: thumb(withOps(`eyes ${e.name}`), eyeBox, 2), on: (r) => r[REG.EYE_L] === i && r[REG.EYE_R] === i })),
+      { label: "Blink", line: "blink" },
+      { label: "At her", line: "expr ather" },
+      { label: "To the front", line: "expr front" },
+      { label: "Look left", line: "look left" },
+      { label: "Look right", line: "look right" },
+      { label: "Look up", line: "look up" },
+      { label: "Look down", line: "look down" },
+      { label: "Look ahead", line: "look center" }
+    ]);
+    group("Brows", "tap", [
+      ...lib.brow.map((e, i) => ({ label: e.name, line: `brows ${e.name}`, canvas: thumb(withOps(`brows ${e.name}`), browBox, 2), on: (r) => r[REG.BROW_L] === i && r[REG.BROW_R] === i })),
+      { label: "Brows up", line: "browy -2" },
+      { label: "Brows level", line: "browy 0" },
+      { label: "Brows down", line: "browy 2" },
+      { label: "Wiggle", line: "wiggle 2" }
+    ]);
+    group("Head", "tap", [{ label: "Nod", line: "nod 2" }, { label: "Shake", line: "shake 2" }, { label: "Bob to the beat", line: "bob 0.5 1 for 4" }, { label: "Lean left", line: "face -3 0" }, { label: "Lean right", line: "face 3 0" }, { label: "Centre", line: "face 0 0" }]);
+    const free = lib.prop.map((e, i) => ({ e, i })).filter((p) => p.i > 0 && !p.e.flags.attach);
+    group("Props", "tap to show, tap again to hide", [
+      ...free.map(({ e, i }) => ({
+        label: e.name,
+        canvas: thumb((() => {
+          const r = base();
+          r[REG.FX] = FX.HIDE_FACE;
+          r[REG.PROP1] = i;
+          r[REG.PROP1_X] = 12 - (e.img.w >> 1);
+          r[REG.PROP1_Y] = 10 - (e.img.h >> 1);
+          return r;
+        })(), { x: 0, y: 0, w: 24, h: 20 }, 2),
+        line: () => shown[REG.PROP1] === i ? "prop1 off" : `prop1 ${e.name} ${Math.max(0, 68 - (e.img.w >> 1))} ${Math.max(0, 8 - (e.img.h >> 1))}`,
+        on: (r) => r[REG.PROP1] === i || r[REG.PROP2] === i || r[REG.PROP3] === i
+      })),
+      { label: "Float a note", line: "float 2 note 62 24 68 2" },
+      { label: "Float a heart", line: "float 2 heart 60 24 66 2" },
+      { label: "Float a star", line: "float 2 star 6 26 10 4" }
+    ]);
+    group("Scenes and weather", "tap to show, tap again for the face", [
+      ...lib.scenes.map((e, i) => ({ label: e.name, canvas: thumb((() => {
+        const r = base();
+        r[REG.SCENE] = i + 1;
+        return r;
+      })(), WHOLE), line: () => shown[REG.SCENE] === i + 1 ? "scene off" : `scene ${e.name}`, on: (r) => r[REG.SCENE] === i + 1 })),
+      { label: "Snow", line: () => `snow ${shown[REG.FX] & FX.SNOW ? "off" : "on"}`, on: (r) => !!(r[REG.FX] & FX.SNOW) },
+      { label: "Face over scene", line: () => `faceover ${shown[REG.FX] & FX.FACE_OVER_SCENE ? "off" : "on"}`, on: (r) => !!(r[REG.FX] & FX.FACE_OVER_SCENE) },
+      { label: "Blink by itself", line: () => `autoblink ${shown[REG.FX] & FX.AUTOBLINK ? "off" : "on"}`, on: (r) => !!(r[REG.FX] & FX.AUTOBLINK) }
+    ]);
+    lightPads();
+  }
+  function lightPads() {
+    for (const p of padList) p.b.classList.toggle("on", p.on(shown) || p.b.matches(":active"));
+  }
+  var keyMap = /* @__PURE__ */ new Map();
+  function buildKeys() {
+    keyMap = /* @__PURE__ */ new Map();
+    keyHints = /* @__PURE__ */ new Map();
+    const names = { SPACE: " ", RETURN: "Enter", UP: "ArrowUp", DOWN: "ArrowDown", LEFT: "ArrowLeft", RIGHT: "ArrowRight" };
+    for (const k of lib.keys) {
+      const lines = k.actions.map((a) => a.replace("=", " ").replace(/,/g, " ")).filter((l) => !l.startsWith("show "));
+      if (!lines.length) continue;
+      const key = names[k.key] ?? (k.key.length === 1 ? k.key.toLowerCase() : k.key);
+      keyMap.set(key, { hold: k.hold, lines });
+      if (lines.length === 1) keyHints.set(lines[0], k.key === "SPACE" ? "space" : k.key);
+    }
+    buildPads();
+  }
+  var typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.closest?.('.pad, .btn, [role="tab"]');
+  window.addEventListener("keydown", (e) => {
+    if (typing(e) || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !$("dialog").hidden) return;
+    const k = keyMap.get(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+    if (!k) return;
+    e.preventDefault();
+    if (k.hold) holdStart("key:" + e.key, k.lines[0]);
+    else for (const line of k.lines) {
+      const m = /^(snow|autoblink|faceover|hideface) toggle$/.exec(line);
+      const bit = m && { snow: FX.SNOW, autoblink: FX.AUTOBLINK, faceover: FX.FACE_OVER_SCENE, hideface: FX.HIDE_FACE }[m[1]];
+      if (m) act(`${m[1]} ${shown[REG.FX] & bit ? "off" : "on"}`);
+      else if (line === "scene next") act(shown[REG.SCENE] >= lib.scenes.length ? "scene off" : `scene ${lib.scenes[shown[REG.SCENE]].name}`);
+      else act(line);
+    }
+  });
+  window.addEventListener("keyup", (e) => holdEnd("key:" + e.key));
+  var tapper = {
+    idx: 0,
+    down: null,
+    last: "",
+    lines: () => S.lyrics.split("\n").map((l) => l.trim()).filter(Boolean),
+    show() {
+      const lines = this.lines(), key = lines[this.idx] + "|" + lines[this.idx + 1] + "|" + lines.length;
+      if (key === this.last) return;
+      this.last = key;
+      $("tap-now").textContent = lines[this.idx] ?? (lines.length ? "That was the last line." : "Type his lines above first.");
+      $("tap-next").textContent = lines[this.idx + 1] ? "Next: " + lines[this.idx + 1] : "";
+    }
+  };
+  $("lyrics").value = S.lyrics;
+  $("lyrics").addEventListener("input", (e) => {
+    S.lyrics = e.target.value;
+    tapper.idx = Math.min(tapper.idx, tapper.lines().length);
+    changed("settings");
+  });
+  var tapBtn = $("tap");
+  function tapDown(e) {
+    e.preventDefault();
+    if (tapper.down) return;
+    if (!tapper.lines()[tapper.idx]) return;
+    if (!playing()) {
+      toast("Press Play first, then hold this for each line he sings.");
+      return;
+    }
+    tapper.down = { t0: now() };
+    tapBtn.classList.add("down");
+  }
+  function tapUp() {
+    const d = tapper.down;
+    tapper.down = null;
+    tapBtn.classList.remove("down");
+    if (!d) return;
+    const t1 = now();
+    if (t1 - d.t0 < 120) {
+      toast("Hold it for as long as he sings the line.");
+      return;
+    }
+    addLine(`${formatTime(d.t0)}-${formatTime(t1)}  sing ${tapper.lines()[tapper.idx]}`);
+    tapper.idx++;
+  }
+  tapBtn.addEventListener("pointerdown", (e) => {
+    capture(tapBtn, e);
+    tapDown(e);
+  });
+  tapBtn.addEventListener("pointerup", tapUp);
+  tapBtn.addEventListener("pointercancel", tapUp);
+  tapBtn.addEventListener("keydown", (e) => {
+    if ((e.key === " " || e.key === "Enter") && !e.repeat) tapDown(e);
+  });
+  tapBtn.addEventListener("keyup", (e) => {
+    if (e.key === " " || e.key === "Enter") tapUp();
+  });
+  tapBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+  $("tap-undo").addEventListener("click", () => {
+    for (let i = history.length - 1; i >= 0; i--) if (/\ssing /.test(history[i])) {
+      if (removeLine(history[i])) tapper.idx = Math.max(0, tapper.idx - 1);
+      history.splice(i, 1);
+      return;
+    }
+    toast("Nothing to undo.");
+  });
+  $("tap-skip").addEventListener("click", () => {
+    tapper.idx = Math.min(tapper.lines().length, tapper.idx + 1);
+  });
+  $("tap-restart").addEventListener("click", () => {
+    tapper.idx = 0;
+  });
+  $("auto-go").addEventListener("click", () => {
+    const a = parseTime($("auto-from").value.trim()), b = parseTime($("auto-to").value.trim()), note = $("auto-note");
+    if (!mono) {
+      note.textContent = "Choose the song file first.";
+      return;
+    }
+    if (a === null || b === null || b <= a) {
+      note.textContent = "Give a start and an end time, such as 0:12.0 and 0:20.0.";
+      return;
+    }
+    const v = visemesForAudio(mono, monoRate, a / 1e3, b / 1e3).filter((x) => x.mouth === null || lib.ids.mouth[x.mouth] !== void 0);
+    let n = 0;
+    const show = S.shows[S.cur];
+    let add = `# mouths from the sound, ${formatTime(a)} to ${formatTime(b)}
+`;
+    for (let i = 0; i + 1 < v.length; i++) if (v[i].mouth) {
+      add += `${formatTime(v[i].t)}-${formatTime(v[i + 1].t)}  mouth ${v[i].mouth}
+`;
+      n++;
+    }
+    if (!n) {
+      note.textContent = "That stretch is too quiet to follow.";
+      return;
+    }
+    show.text = show.text.replace(/\s*$/, "\n") + add;
+    $("script").value = show.text;
+    changed();
+    rebuild();
+    note.textContent = `Added ${n} mouth shapes. They are at the end of the script.`;
+  });
+  function showErrors() {
+    const list = $("errors");
+    list.textContent = "";
+    if (!compiled.errors.length) {
+      list.append(el("li", { class: "ok", text: `No problems. ${formatTime(compiled.duration)} long, ${compiled.events.length} changes.` }));
+      return;
+    }
+    for (const e of compiled.errors.slice(0, 30))
+      list.append(el("li", {}, el("button", { type: "button", text: `Line ${e.line}: ${e.message}`, onclick: () => {
+        const ta = $("script"), lines = ta.value.split("\n");
+        let pos = 0;
+        for (let i = 0; i < e.line - 1; i++) pos += lines[i].length + 1;
+        ta.focus();
+        ta.setSelectionRange(pos, pos + (lines[e.line - 1] || "").length);
+        ta.scrollTop = Math.max(0, (e.line - 4) * 19.5);
+      } })));
+  }
+  $("script").addEventListener("input", (e) => {
+    S.shows[S.cur].text = e.target.value;
+    changed();
+    rebuildSoon();
+  });
+  $("sort").addEventListener("click", () => {
+    const { lines } = parseShow(S.shows[S.cur].text);
+    const head = [], blocks = [];
+    let pending = [], seen = false;
+    for (const l of lines) {
+      if (l.kind === "cmd") {
+        seen = true;
+        blocks.push({ t: l.t0, lines: [...pending, l.rel ? l.raw.replace(/^\s*\+\S+/, formatTime(l.t0)) : l.raw] });
+        pending = [];
+      } else if (!seen && l.kind !== "error") head.push(l.raw);
+      else pending.push(l.raw);
+    }
+    blocks.sort((p, q) => p.t - q.t);
+    S.shows[S.cur].text = [...head, ...blocks.flatMap((b) => b.lines), ...pending].join("\n").replace(/\n{3,}/g, "\n\n").replace(/\s*$/, "\n");
+    $("script").value = S.shows[S.cur].text;
+    changed();
+    rebuild();
+  });
+  async function copyText(text2, from) {
+    try {
+      await navigator.clipboard.writeText(text2);
+      toast("Copied.");
+    } catch {
+      from.focus();
+      from.select();
+      toast("Select all and copy from the box.");
+    }
+  }
+  $("copy-script").addEventListener("click", () => copyText(S.shows[S.cur].text, $("script")));
+  $("open-script").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    S.shows[S.cur].text = (await f.text()).replace(/\r/g, "");
+    $("script").value = S.shows[S.cur].text;
+    changed();
+    rebuild();
+    e.target.value = "";
+  });
+  $("ref").textContent = `TIME, then WHAT HAPPENS. One per line. Lines starting with # are notes.
+
+  0:12.50            mouth ah              at one moment (minutes:seconds, or plain seconds)
+  0:12.5-0:14.0      mouth oh              for a stretch; afterwards it goes back
+  0:20               eyes closed for 0.3   the same, written with "for"
+  +0.5               expr joy              half a second after the line above
+
+SINGING AND TALKING (the mouth shapes are worked out from the words)
+  0:30.0-0:33.5      sing Have your-self a mer-ry lit-tle Christ-mas
+  1:02-1:04          say Hello everybody!
+  hyphen = split syllables     ~ = hold the note     / = short rest
+
+FACE        expr <name>      mouth <name>     eyes <name>     brows <name>
+            eyel / eyer / browl / browr <name>      for one side only
+LOOKING     look left|right|up|down|center    look <x> <y>
+            expr ather = look at Barbara      expr front = back to the audience
+MOVES       blink     nod 2     shake 2     wiggle 2     bob <seconds per beat> <depth>
+            face <x> <y> (whole face)   jaw <y>   browy <y>
+PROPS       prop1 <name> <x> <y>    prop1 off    (also prop2, prop3; x 0-79, y 0-49)
+            float 1 note 62 24 68 2      drifts from x,y to x,y over the stretch
+SCENES      scene <name>    scene off    faceover on|off (face on top of a scene)
+            snow on|off     autoblink on|off
+SETTINGS    title <name>    loop on    offset 0.15 (shift everything later, in seconds)
+            end             at the time the show should finish`;
+  function fillShows() {
+    const sel = $("show-select");
+    sel.textContent = "";
+    S.shows.forEach((s, i) => sel.append(el("option", { value: i, text: `${i + 1}. ${s.name.replace(/\.show$/, "")}` })));
+    sel.value = S.cur;
+    $("script").value = S.shows[S.cur].text;
+  }
+  $("show-select").addEventListener("change", (e) => {
+    S.cur = +e.target.value;
+    $("script").value = S.shows[S.cur].text;
+    seek(0);
+    changed("settings");
+    rebuild();
+  });
+  function ask(label, value = "") {
+    return new Promise((resolve) => {
+      $("dialog-label").textContent = label;
+      $("dialog-input").value = value;
+      $("dialog").hidden = false;
+      $("dialog-input").focus();
+      $("dialog-input").select();
+      const done = (v) => {
+        $("dialog").hidden = true;
+        $("dialog-form").onsubmit = null;
+        $("dialog-cancel").onclick = null;
+        resolve(v);
+      };
+      $("dialog-form").onsubmit = (e) => {
+        e.preventDefault();
+        done($("dialog-input").value.trim() || null);
+      };
+      $("dialog-cancel").onclick = () => done(null);
+    });
+  }
+  $("show-new").addEventListener("click", async () => {
+    if (S.shows.length >= 15) {
+      toast("The C64 program holds 15 shows at most.");
+      return;
+    }
+    const name = await ask("Name of the new show");
+    if (!name) return;
+    S.shows.push({ id: "s" + Date.now().toString(36), name, text: `title ${name}
+
+0:00.0  expr happy
+0:00.0  autoblink on
+` });
+    S.cur = S.shows.length - 1;
+    fillShows();
+    seek(0);
+    changed();
+    rebuild();
+  });
+  $("show-rename").addEventListener("click", async () => {
+    const name = await ask("Name of this show", S.shows[S.cur].name.replace(/\.show$/, ""));
+    if (!name) return;
+    S.shows[S.cur].name = name;
+    fillShows();
+    changed();
+    rebuild();
+  });
+  var ed = { entry: null, grid: [], cols: 0, rows: 0, cell: 16, ink: "c", colors: null };
+  var INK = [[".", "empty"], ["c", "A"], ["p", "B"], ["k", "black"], ["w", "white"], ["r", "red"], ["t", "cyan"], ["v", "purple"], ["g", "green"], ["b", "blue"], ["y", "yellow"]];
+  var inkColor = (ch) => {
+    const c = ed.colors || lib.colors;
+    return rgb(ch === "." ? c.bg : ch === "c" ? c.a : ch === "p" ? c.b : "kwrtvgby".indexOf(ch));
+  };
+  function entriesOf(kind) {
+    return kind === "scene" ? lib.scenes : kind === "prop" ? lib.prop.slice(1) : lib[kind];
+  }
+  function fillDrawNames() {
+    const sel = $("draw-name");
+    if (!sel) return;
+    const keep = sel.value;
+    sel.textContent = "";
+    for (const e of entriesOf($("draw-kind").value)) sel.append(el("option", { value: e.name, text: e.name }));
+    if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+    loadDrawing();
+  }
+  function loadDrawing() {
+    const kind = $("draw-kind").value, e = entriesOf(kind).find((x) => x.name === $("draw-name").value);
+    ed.entry = e;
+    if (!e) return;
+    const box = kind === "scene" ? { w: 80, h: 50 } : kind === "prop" ? { w: Math.max(e.img.w + 4 * e.scale, 12 * e.scale), h: Math.max(e.img.h + 4 * e.scale, 12 * e.scale) } : lib.parts[{ eye: "eyeL", brow: "browL", mouth: "mouth" }[kind]];
+    ed.cols = Math.floor(box.w / e.scale);
+    ed.rows = Math.floor(box.h / e.scale);
+    ed.grid = Array.from({ length: ed.rows }, (_, y) => Array.from({ length: ed.cols }, (_2, x) => {
+      const ch = (e.rows[y] || "")[x] || ".";
+      return ch === " " || ch === "0" ? "." : ch === "1" ? "c" : ch === "2" ? "p" : ch.toLowerCase();
+    }));
+    ed.colors = kind === "scene" ? e.colors : null;
+    $("draw-note").textContent = kind === "eye" || kind === "brow" ? "Drawn for the left side; the right side is its mirror image." : kind === "scene" ? "A scene fills the whole 80 × 50 screen." : kind === "prop" ? "A prop can be placed anywhere on screen." : "The mouth sits in the lower middle of the face.";
+    buildPalette();
+    drawEditor();
+  }
+  function buildPalette() {
+    const host = $("palette");
+    host.textContent = "";
+    for (const [ch, name] of INK) {
+      const c = inkColor(ch);
+      host.append(el("button", {
+        type: "button",
+        class: "swatch",
+        role: "radio",
+        "aria-checked": ch === ed.ink,
+        "aria-label": name,
+        style: `background: rgb(${c[0]},${c[1]},${c[2]})`,
+        text: ch === "." ? "×" : ch === "c" || ch === "p" ? name : "",
+        onclick: () => {
+          ed.ink = ch;
+          buildPalette();
+        }
+      }));
+    }
+  }
+  function drawEditor() {
+    const c = $("editor"), wrap = c.parentElement;
+    ed.cell = Math.max(5, Math.min(30, Math.floor((wrap.clientWidth || 320) / ed.cols)));
+    c.width = ed.cols * ed.cell;
+    c.height = ed.rows * ed.cell;
+    c.style.width = c.width + "px";
+    c.style.height = c.height + "px";
+    const ctx = c.getContext("2d");
+    for (let y = 0; y < ed.rows; y++) for (let x = 0; x < ed.cols; x++) {
+      const k = inkColor(ed.grid[y][x]);
+      ctx.fillStyle = `rgb(${k[0]},${k[1]},${k[2]})`;
+      ctx.fillRect(x * ed.cell, y * ed.cell, ed.cell, ed.cell);
+    }
+    if (ed.cell >= 8) {
+      ctx.fillStyle = "rgba(255,255,255,0.09)";
+      for (let x = 1; x < ed.cols; x++) ctx.fillRect(x * ed.cell, 0, 1, c.height);
+      for (let y = 1; y < ed.rows; y++) ctx.fillRect(0, y * ed.cell, c.width, 1);
+    }
+  }
+  {
+    const c = $("editor");
+    let painting = false;
+    const put = (e) => {
+      const r = c.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / ed.cell), y = Math.floor((e.clientY - r.top) / ed.cell);
+      if (x >= 0 && y >= 0 && x < ed.cols && y < ed.rows && ed.grid[y][x] !== ed.ink) {
+        ed.grid[y][x] = ed.ink;
+        drawEditor();
+      }
+    };
+    c.addEventListener("pointerdown", (e) => {
+      painting = true;
+      capture(c, e);
+      put(e);
+    });
+    c.addEventListener("pointermove", (e) => {
+      if (painting) put(e);
+    });
+    const stop = () => {
+      painting = false;
+    };
+    c.addEventListener("pointerup", stop);
+    c.addEventListener("pointercancel", stop);
+  }
+  $("draw-kind").addEventListener("change", fillDrawNames);
+  $("draw-name").addEventListener("change", loadDrawing);
+  var gridRows = () => {
+    const rows = ed.grid.map((r) => r.join("").replace(/\.+$/, ""));
+    while (rows.length > 1 && rows[rows.length - 1] === "") rows.pop();
+    return rows.map((r) => r || ".");
+  };
+  function useFace(text2, note) {
+    try {
+      parseFace(text2);
+    } catch (e) {
+      toast(e.message);
+      return false;
+    }
+    S.face = text2 === BUILT_IN_FACE ? null : text2;
+    $("face-text").value = text2;
+    changed("face");
+    rebuild();
+    if (note) toast(note);
+    return true;
+  }
+  function clashNote(kind, name) {
+    const e = entriesOf(kind).find((x) => x.name === name);
+    if (!e) return "";
+    const n = pixelsToCells(e.img).clashes;
+    return n ? ` ${n} block${n > 1 ? "s hold" : " holds"} two special colours; the C64 shows one per 2 × 2 block.` : "";
+  }
+  $("draw-save").addEventListener("click", () => {
+    if (!ed.entry) return;
+    const kind = $("draw-kind").value, name = ed.entry.name;
+    if (useFace(replaceArt(faceText(), ed.entry, gridRows()))) {
+      $("draw-name").value = name;
+      loadDrawing();
+      toast("Kept." + clashNote(kind, name));
+      if (kind !== "scene" && kind !== "prop") act(`${kind === "eye" ? "eyes" : kind === "brow" ? "brows" : "mouth"} ${name}`);
+    }
+  });
+  $("draw-saveas").addEventListener("click", () => {
+    const name = $("draw-newname").value.trim().toLowerCase(), kind = $("draw-kind").value;
+    if (!/^[a-z][a-z0-9_]*$/.test(name)) {
+      toast("A name needs letters or digits and must start with a letter.");
+      return;
+    }
+    if (!ed.entry) return;
+    const text2 = faceText(), head = text2.split("\n")[ed.entry.lineNo - 1].trim().split(/\s+/);
+    head[kind === "scene" || kind === "prop" ? 1 : 2] = name;
+    if (useFace(text2.replace(/\s*$/, "\n\n") + head.join(" ") + "\n" + gridRows().join("\n") + "\n", `Added ${name}.`)) {
+      $("draw-name").value = name;
+      $("draw-newname").value = "";
+      loadDrawing();
+    }
+  });
+  $("face-apply").addEventListener("click", () => {
+    if (useFace($("face-text").value.replace(/\r/g, ""), "Library updated.")) $("face-error").textContent = "";
+  });
+  $("face-reset").addEventListener("click", () => useFace(BUILT_IN_FACE, "Back to the built-in library."));
+  function brief(request = "") {
+    const names = (list) => list.map((e) => e.name).join(", ");
+    return `You are animating INQUE, a pixel-art robot face shown on a real Commodore 64. He is an animatronic singer.
+Write a show script: plain text, one line per cue, a time first and then what happens.
+
+FORMAT
+  0:12.50          mouth ah                    one moment (minutes:seconds.hundredths)
+  0:12.5-0:14.0    eyes closed                 a stretch of time; afterwards it returns to what it was
+  0:30.0-0:33.5    sing Have your-self a mer-ry lit-tle Christ-mas
+                   ("sing" picks mouth shapes from the words and spreads them over the stretch.
+                    hyphen = syllable break, ~ = hold the note, / = short rest. Use one line per sung phrase.)
+  # a note         lines starting with # are ignored
+Commands: expr, mouth, eyes, eyel, eyer, brows, browl, browr, look left|right|up|down|center, blink,
+nod <n>, shake <n>, wiggle <n>, bob <seconds per beat> <depth>, face <x> <y>, browy <y>,
+prop1|prop2|prop3 <name> <x> <y> (or off), float <1-3> <prop> <x1> <y1> <x2> <y2>, scene <name>|off,
+faceover on|off, snow on|off, autoblink on|off, end. The screen is 80 wide and 50 high.
+
+WHAT EXISTS
+  expressions: ${Object.keys(lib.exprs).join(", ")}
+  mouths: ${names(lib.mouth)}
+  eyes: ${names(lib.eye)}
+  brows: ${names(lib.brow)}
+  props: ${names(lib.prop.slice(1))}
+  scenes: ${names(lib.scenes)}
+
+STAGING
+  INQUE stands to the left of Barbara. "expr ather" makes him look at her (to the right);
+  "expr front" returns his eyes to the audience. Neither changes his mouth, so both work mid-line.
+  Keep his face alive between sung lines: glances, brow moves, a nod on the beat, an occasional smile.
+  Use scenes and props sparingly, between his lines, never while he is singing unless it is a frame
+  scene (lights, holly, candy) with "faceover on".
+
+HIS LINES (lyrics, if given)
+${S.lyrics.trim() || "(none typed yet)"}
+
+THE SCRIPT SO FAR
+${S.shows[S.cur].text.trim()}
+
+${request ? "REQUEST\n" + request + "\n\n" : ""}Answer with script lines only, no explanation. Keep existing lines unless asked to change them.`;
+  }
+  $("brief-copy").addEventListener("click", () => copyText(brief(), $("brief")));
+  if (inFrame) window.claude.use("sample").then((sample) => {
+    if (!sample) return;
+    $("ask-box").hidden = false;
+    let busy = false;
+    $("ask-go").addEventListener("click", async () => {
+      const want = $("ask").value.trim();
+      if (!want || busy) return;
+      busy = true;
+      $("ask-note").textContent = "Thinking…";
+      $("ask-out").hidden = false;
+      $("ask-out").value = "";
+      try {
+        const r = await sample(brief(want), { onText: ({ text: text2 }) => {
+          $("ask-out").value = text2;
+        }, cache: false });
+        $("ask-out").value = r.text.replace(/^```\w*\n?|```\s*$/g, "");
+        const check = compileShow($("ask-out").value, lib);
+        $("ask-note").textContent = check.errors.length ? `${check.errors.length} line(s) need fixing after you add them (the Script tab lists them).` : "Looks valid.";
+        $("ask-actions").hidden = false;
+      } catch (e) {
+        $("ask-note").textContent = e && e.code === "rate_limited" ? "Too many requests just now. Try again in a minute." : "Claude could not answer here. Use the brief below instead.";
+      }
+      busy = false;
+    });
+    $("ask-add").addEventListener("click", () => {
+      const s = S.shows[S.cur];
+      s.text = s.text.replace(/\s*$/, "\n\n") + $("ask-out").value.trim() + "\n";
+      $("script").value = s.text;
+      changed();
+      rebuild();
+      toast("Added to the script.");
+    });
+    $("ask-replace").addEventListener("click", () => {
+      S.shows[S.cur].text = $("ask-out").value.trim() + "\n";
+      $("script").value = S.shows[S.cur].text;
+      changed();
+      rebuild();
+      toast("Script replaced.");
+    });
+  }).catch(() => {
+  });
+  function showFacts() {
+    const f = $("facts");
+    f.textContent = "";
+    const row = (k, v) => f.append(el("dt", { text: k }), el("dd", { text: v }));
+    if (prg) {
+      row("Program", `${prg.length.toLocaleString()} bytes`);
+      row("Room left", `${blob.free.toLocaleString()} bytes`);
+    } else row("Problem", buildError);
+    compiledAll.forEach((c, i) => row(`Show ${i + 1}${["", " (F1)", " (F3)", " (F5)"][i + 1] || ""}`, `${S.shows[i].name.replace(/\.show$/, "")}, ${formatTime(c.duration)}${c.meta.loop ? ", loops" : ""}${c.errors.length ? `, ${c.errors.length} line(s) with problems` : ""}`));
+    $("dl-zip").disabled = $("dl-prg").disabled = $("dl-d64").disabled = !prg;
+  }
+  $("c64-keys").append(
+    el("li", { text: "F1, F3 and F5 start shows 1, 2 and 3. F7 stops. A switch or relay across the fire line of control port 1 also starts show 1, so your show controller can cue him." }),
+    el("li", { text: "A S D F G H J K L are mouth shapes while held. Space blinks. 1 to 0 are expressions. P looks at Barbara, Return looks to the front." }),
+    el("li", { text: "M steps through the scenes, comma returns to the face. N is snow, Y puts the Santa hat on, U takes it off." }),
+    el("li", { text: 'From a TeensyROM: copy inque.prg to its SD card and start it from the menu. From a Pi1541: put inque.d64 on its card, then LOAD"INQUE",8 and RUN.' })
+  );
+  function files() {
+    const out = [{ name: "inque.prg", data: prg }, { name: "inque.d64", data: d64("INQUE", prg) }];
+    S.shows.forEach((s, i) => out.push({ name: `shows/${i + 1}-${s.name.replace(/\.show$/, "").replace(/[^\w-]+/g, "-")}.show.txt`, data: s.text }));
+    if (S.face) out.push({ name: "face/library.face.txt", data: S.face });
+    out.push({ name: "READ-ME.txt", data: 'INQUE for the Commodore 64\n\ninque.prg   the program. TeensyROM: copy it to the SD card and start it from the menu.\ninque.d64   the same program on a disk image. Pi1541: put it on the card, then LOAD"INQUE",8 and RUN.\nshows/      the show scripts this program was made from.\n\nKeys: F1 F3 F5 start shows 1 2 3, F7 stops. A S D F G H J K L mouths, SPACE blink, 1-0 expressions.\n' });
+    return out;
+  }
+  function saveLocal(name, data) {
+    const a = el("a", { href: URL.createObjectURL(new Blob([data])), download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+  }
+  if (!inFrame) {
+    $("dl-prg").hidden = $("dl-d64").hidden = $("save-script").hidden = false;
+    $("dl-prg").addEventListener("click", () => saveLocal("inque.prg", prg));
+    $("dl-d64").addEventListener("click", () => saveLocal("inque.d64", d64("INQUE", prg)));
+    $("save-script").addEventListener("click", () => saveLocal(S.shows[S.cur].name.replace(/\.show$/, "") + ".show", S.shows[S.cur].text));
+  } else {
+    $("dl-note").textContent = "Checking whether this view can save files…";
+    window.claude.use("downloads").then((dl) => {
+      if (!dl) {
+        $("dl-note").textContent = "This view cannot save files. Open the studio on a computer, or ask Claude for the program file.";
+        return;
+      }
+      $("dl-note").textContent = "The zip holds inque.prg, a disk image for the Pi1541 and your show scripts.";
+      const save = async (filename, data) => {
+        try {
+          await dl.save({ filename, data });
+        } catch (e) {
+          if (e && e.code !== "declined") toast(e.code === "host_unavailable" ? "This app cannot save files. Open the studio in a browser." : "The file could not be saved here.");
+        }
+      };
+      $("dl-zip").hidden = $("save-script").hidden = false;
+      $("dl-zip").addEventListener("click", () => save("inque-c64.zip", zip(files())));
+      $("save-script").addEventListener("click", () => save(S.shows[S.cur].name.replace(/\.show$/, "").replace(/[^\w-]+/g, "-") + "-show.txt", S.shows[S.cur].text));
+    }).catch(() => {
+      $("dl-note").textContent = "This view cannot save files.";
+    });
+  }
+  var link = {
+    tr: null,
+    live: false,
+    sending: false,
+    last: "",
+    mirror(regs) {
+      if (!this.tr || !this.live || this.sending) return;
+      const key = regs.join();
+      if (key === this.last) return;
+      this.sending = true;
+      this.last = key;
+      this.tr.setRegs(regs).catch((e) => {
+        this.live = false;
+        $("tr-live").setAttribute("aria-pressed", "false");
+        $("tr-status").textContent = e.message;
+      }).finally(() => {
+        this.sending = false;
+      });
+    }
+  };
+  if (!inFrame && "serial" in navigator) {
+    $("serial-note").textContent = "With the TeensyROM+ on a USB cable, this page can send the program and move the real face as you perform. Needs TeensyROM firmware 0.8 or newer.";
+    $("tr-connect").hidden = false;
+    $("tr-connect").addEventListener("click", async () => {
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 2e6 });
+        const reader = port.readable.getReader(), writer = port.writable.getWriter();
+        let chunks = [], size = 0, wake = null;
+        (async () => {
+          for (; ; ) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            size += value.length;
+            wake?.();
+          }
+        })().catch(() => {
+        });
+        link.tr = new TeensyROM({
+          write: (b) => writer.write(b),
+          async read(n, timeout) {
+            const end = performance.now() + timeout;
+            while (size < n && performance.now() < end) await new Promise((r) => {
+              const t = setTimeout(r, Math.max(1, end - performance.now()));
+              wake = () => {
+                clearTimeout(t);
+                r();
+              };
+            });
+            wake = null;
+            const out = new Uint8Array(Math.min(n, size));
+            let o = 0;
+            while (o < out.length) {
+              const c = chunks[0], k = Math.min(c.length, out.length - o);
+              out.set(c.subarray(0, k), o);
+              o += k;
+              if (k === c.length) chunks.shift();
+              else chunks[0] = c.subarray(k);
+            }
+            size -= out.length;
+            return out;
+          },
+          async flush() {
+            await new Promise((r) => setTimeout(r, 30));
+            chunks = [];
+            size = 0;
+          }
+        });
+        const v = await link.tr.version();
+        $("tr-status").textContent = v.split("\n")[0] + (await link.tr.faceRunning() ? ". INQUE is running." : ". Send the program to start INQUE.");
+        $("tr-send").hidden = $("tr-live").hidden = false;
+      } catch (e) {
+        $("tr-status").textContent = e.name === "NotFoundError" ? "No port chosen." : `Could not connect: ${e.message}`;
+      }
+    });
+    $("tr-send").addEventListener("click", async () => {
+      if (!prg) return;
+      $("tr-status").textContent = "Sending…";
+      try {
+        await link.tr.install(prg);
+        $("tr-status").textContent = "INQUE is running on the C64.";
+      } catch (e) {
+        $("tr-status").textContent = e.message;
+      }
+    });
+    $("tr-live").addEventListener("click", () => {
+      link.live = !link.live;
+      link.last = "";
+      $("tr-live").setAttribute("aria-pressed", link.live);
+    });
+  } else {
+    $("serial-note").textContent = inFrame ? "To send the program over USB and move the real face live, open the copy of this studio in the project folder (dist/inque-studio.html) with Chrome or Edge on a computer. Inside the Claude app a page cannot reach USB devices." : "This browser cannot reach USB serial devices. Chrome and Edge on a computer can.";
+  }
+  var cloud = {
+    db: null,
+    ready: false,
+    sent: /* @__PURE__ */ new Map(),
+    busy: false,
+    again: false,
+    async start() {
+      if (!inFrame) return;
+      const chip = $("save-chip");
+      try {
+        this.db = await window.claude.use("db");
+      } catch {
+        this.db = null;
+      }
+      if (!this.db) return;
+      const timer = setTimeout(() => {
+        if (!this.ready) {
+          chip.textContent = "Saved on this device (cloud not reached)";
+          chip.classList.add("warn");
+        }
+      }, 1e4);
+      this.db.collection("shows").onSnapshot((snap) => {
+        if (snap.metadata.fromCache) return;
+        clearTimeout(timer);
+        chip.classList.remove("warn");
+        const remote = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((d) => typeof d.text === "string").sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        if (!this.ready) {
+          this.ready = true;
+          if (remote.length) this.take(remote);
+          else this.push("show");
+        } else if (!this.busy && remote.length && remote.some((r) => this.sent.get(r.id) !== r.text + "\n" + r.name)) this.take(remote, true);
+        chip.textContent = "Saved to your Claude account";
+      }, () => {
+        clearTimeout(timer);
+        chip.textContent = "Saved on this device";
+        this.db = null;
+      });
+      this.db.doc("studio/settings").get().then((s) => {
+        if (s.exists) {
+          const d = s.data();
+          if (typeof d.lyrics === "string" && !S.lyrics) {
+            S.lyrics = d.lyrics;
+            $("lyrics").value = d.lyrics;
+          }
+          if (typeof d.face === "string" && d.face && !S.face) useFace(d.face);
+        }
+      }).catch(() => {
+      });
+    },
+    take(remote, live) {
+      const focused = document.activeElement === $("script");
+      S.shows = remote.map((r) => ({ id: r.id, name: r.name || r.id, text: r.text }));
+      for (const r of remote) this.sent.set(r.id, r.text + "\n" + (r.name || r.id));
+      S.cur = Math.min(S.cur, S.shows.length - 1);
+      fillShows();
+      rebuild();
+      if (live && !focused) toast("The show was updated from your Claude account.");
+    },
+    async push(what) {
+      if (!this.db || !this.ready) return;
+      if (this.busy) {
+        this.again = true;
+        return;
+      }
+      this.busy = true;
+      try {
+        if (what === "settings" || what === "face") await this.db.doc("studio/settings").set({ lyrics: S.lyrics, face: S.face || "", cur: S.cur });
+        for (const [i, s] of S.shows.entries()) {
+          s.id || (s.id = "s" + (i + 1));
+          const key = s.text + "\n" + s.name;
+          if (this.sent.get(s.id) === key) continue;
+          this.sent.set(s.id, key);
+          await this.db.doc("shows/" + s.id).set({ name: s.name, text: s.text, order: i });
+        }
+      } catch {
+        $("save-chip").textContent = "Saved on this device";
+      }
+      this.busy = false;
+      if (this.again) {
+        this.again = false;
+        this.push(what);
+      }
+    }
+  };
+  for (const tab of document.querySelectorAll('[role="tab"]')) tab.addEventListener("click", () => {
+    for (const t of document.querySelectorAll('[role="tab"]')) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", on);
+      $("tab-" + t.dataset.tab).hidden = !on;
+    }
+    if (tab.dataset.tab === "draw") drawEditor();
+  });
+  var toastTimer = 0;
+  function toast(text2) {
+    const t = $("toast");
+    t.textContent = text2;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      t.hidden = true;
+    }, 3200);
+  }
+  S.shows.forEach((s, i) => {
+    s.id || (s.id = "s" + (i + 1));
+  });
+  $("save-chip").textContent = inFrame ? "Saved on this device" : "Saved in this browser";
+  fillShows();
+  rebuild();
+  $("face-text").value = faceText();
+  requestAnimationFrame(frame);
+  cloud.start();
+})();
+
+</script>
+</body>
+</html>

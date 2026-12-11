@@ -1,0 +1,59 @@
+# INQUE sings a demo: the chorus of Jingle Bells (a carol old enough to be free
+# for anyone to use). There is no audio file for this one - it shows how a show
+# script reads. Replace it with the real song once the lyrics are timed.
+#
+#   time            what happens
+#   0:02.0          one moment (minutes:seconds)
+#   0:02.0-0:04.0   a stretch of time; afterwards things go back as they were
+#   +0.5            half a second after the line above
+#
+title Jingle Bells (demo)
+
+0:00.0  expr happy
+0:00.0  autoblink on
+0:00.5  expr santa
+0:01.2  expr ather                              # a glance at Barbara ...
+0:01.6  wiggle 2
+0:02.6  expr front                              # ... then back to the audience
+
+# The chorus. "sing" spreads the words over the stretch of time and picks mouth
+# shapes; a hyphen splits syllables, ~ holds a note, / is a short rest.
+0:03.0-0:05.0   sing Jin-gle bells,
+0:05.0-0:07.0   sing jin-gle bells,
+0:07.0-0:11.0   sing jin-gle all the way~ /
+0:03.0-0:11.0   bob 0.5 1
+
+0:09.0  brows raised
+0:11.0-0:13.0   sing Oh what fun it
+0:13.0-0:15.0   sing is to ride in a
+0:15.0-0:19.0   sing one horse o-pen sleigh~ hey!
+0:11.0-0:18.0   bob 0.5 1
+0:11.0  snow on
+0:13.0-0:16.0   expr ather                      # sing the middle of the line to her
+0:16.0-0:18.5   float 1 note 64 22 70 4
+0:18.0  expr joy
+0:18.6-0:19.4   nod 2
+
+0:19.5  expr happy
+0:20.0-0:22.0   sing Jin-gle bells,
+0:22.0-0:24.0   sing jin-gle bells,
+0:24.0-0:28.0   sing jin-gle all the way~ /
+0:20.0-0:28.0   bob 0.5 1
+0:24.0-0:27.0   float 2 star 4 30 8 6
+
+0:28.0-0:30.0   sing Oh what fun it
+0:30.0-0:32.0   sing is to ride in a
+0:32.0-0:36.5   sing one horse o-pen sleigh~~
+0:28.0-0:35.0   bob 0.5 1
+0:32.0  eyes happy
+0:34.0  brows raised
+
+# Take a bow, then a Christmas card.
+0:36.8  expr joy
+0:37.2  expr ather
+0:38.2  expr wink
+0:39.2-0:43.5   scene merry
+0:43.5  scene lights
+0:43.5  faceover on
+0:43.6  expr happy
+0:46.0  end

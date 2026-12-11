@@ -43,17 +43,26 @@ function record(rec) {
   return out;
 }
 
-/** Events [{ t (ms), reg, val }] -> the engine's "wait, register, value" stream. */
-export function encodeShow(events, loop = false) {
+/**
+ * Events [{ t (ms), reg, val }] -> the engine's "wait, register, value" stream.
+ * The end marker sits at `duration` (the script's "end" time), so a looping show
+ * comes round exactly there and not just after its last change.
+ */
+export function encodeShow(events, loop = false, duration = 0) {
   const out = [];
   let prev = 0;
+  const put = (dt, reg, val) => {
+    while (dt > 0xffff) { out.push(0xff, 0xff, 0xfe, 0); dt -= 0xffff; }   // filler for waits over 65 seconds
+    out.push(dt & 255, dt >> 8, reg, val);
+  };
   for (const e of [...events].sort((p, q) => p.t - q.t)) {
-    let dt = Math.max(0, Math.round(e.t) - prev);
+    const dt = Math.max(0, Math.round(e.t) - prev);
     prev += dt;
-    while (dt > 0xffff) { out.push(0xff, 0xff, 0xfe, 0); dt -= 0xffff; }
-    out.push(dt & 255, dt >> 8, e.reg, e.val & 255);
+    put(dt, e.reg, e.val & 255);
   }
-  out.push(loop ? 100 : 0, 0, 0xff, loop && prev > 0 ? 1 : 0);
+  let end = Math.max(prev, Math.round(duration));
+  if (loop) end = Math.max(end, prev + (prev > 0 ? 0 : 100), 100);          // a loop is never shorter than 0.1 s
+  put(end - prev, 0xff, loop ? 1 : 0);
   return out;
 }
 
@@ -72,13 +81,13 @@ function keymap(lib) {
       else out.push(code, k.hold ? 1 : 0, op.reg, op.val);
     }
   }
-  if (out.length / 4 > 127) throw new ActionError('too many key bindings (127 register changes at most)');
+  if (out.length / 4 > 255) throw new ActionError('too many key bindings (255 register changes at most)');
   out.push(0xff);
   return out;
 }
 
 /**
- * lib: parsed face library.  shows: [{ events: [{t, reg, val}], loop }] (15 at most).
+ * lib: parsed face library.  shows: [{ events: [{t, reg, val}], loop, duration }] (15 at most).
  * Returns { bytes, map } where map lists what took how much room.
  */
 export function buildBlob(lib, shows = []) {
@@ -132,7 +141,7 @@ export function buildBlob(lib, shows = []) {
   map.push(['scenes', bytes.length - start]);
 
   start = bytes.length;
-  const showAddrs = shows.map(s => { const a = at(); bytes.push(...encodeShow(s.events, s.loop)); return a; });
+  const showAddrs = shows.map(s => { const a = at(); bytes.push(...encodeShow(s.events, s.loop, s.duration)); return a; });
   put16(66, at()); for (const a of showAddrs) bytes.push(a & 255, a >> 8);
   map.push(['shows', bytes.length - start]);
 

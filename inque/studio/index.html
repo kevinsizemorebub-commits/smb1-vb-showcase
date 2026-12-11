@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>INQUE Studio</title>
+<meta name="claude:search" content="INQUE Studio is an animation desk for a pixel-art robot face that runs on a real Commodore 64. You load a song, perform mouth shapes and expressions by hand or tap along to lyrics, edit the timed show script, and export a C64 program. Dark control-desk look with a CRT monitor preview in cyan and purple. Also a lip-sync editor, puppet controller and chiptune-era face animator.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<claude-header class="top">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <h1>INQUE Studio</h1>
+  </div>
+  <span class="chip" id="save-chip">Saved on this device</span>
+</claude-header>
+
+<main class="desk">
+  <section class="stage-col" aria-label="Preview and playback">
+    <div class="live">
+      <div class="monitor">
+        <canvas id="stage" width="96" height="66" aria-label="What the Commodore 64 screen shows"></canvas>
+        <div class="monitor-foot"><span>C64 screen, 80 &times; 50</span><span id="monitor-note"></span></div>
+      </div>
+      <div class="transport">
+        <button type="button" id="play" class="btn btn-main">Play</button>
+        <button type="button" id="rec" class="btn btn-rec" aria-pressed="false">Record</button>
+        <button type="button" id="rewind" class="btn">Start</button>
+        <output id="clock" class="clock">0:00.00</output>
+      </div>
+    </div>
+
+    <canvas id="detail" class="strip strip-detail" height="132" aria-label="The next few seconds of the show"></canvas>
+    <canvas id="overview" class="strip strip-overview" height="34" aria-label="Whole show. Tap to jump."></canvas>
+
+    <div class="row">
+      <label class="field grow"><span>Show</span>
+        <select id="show-select"></select>
+      </label>
+      <button type="button" id="show-new" class="btn">New</button>
+      <button type="button" id="show-rename" class="btn">Rename</button>
+    </div>
+    <div class="row">
+      <label class="btn file-btn"><span id="song-label">Choose the song file</span>
+        <input type="file" id="song" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.flac,.mp4">
+      </label>
+      <span class="hint" id="song-hint">Stays on this device. Without a song the clock still runs.</span>
+    </div>
+    <audio id="audio" preload="auto"></audio>
+  </section>
+
+  <section class="work-col">
+    <nav class="tabs" role="tablist" aria-label="Tools">
+      <button type="button" role="tab" data-tab="perform" aria-selected="true">Perform</button>
+      <button type="button" role="tab" data-tab="words" aria-selected="false">Lyrics</button>
+      <button type="button" role="tab" data-tab="script" aria-selected="false">Script</button>
+      <button type="button" role="tab" data-tab="draw" aria-selected="false">Drawings</button>
+      <button type="button" role="tab" data-tab="ai" aria-selected="false">AI</button>
+      <button type="button" role="tab" data-tab="c64" aria-selected="false">C64</button>
+    </nav>
+
+    <div class="panel" id="tab-perform" role="tabpanel">
+      <p class="lede">Tap a pad to change the face. Hold a mouth pad for as long as the sound lasts. With <b>Record</b> on, everything you do is written into the script at the song's time.</p>
+      <div class="row"><button type="button" id="reset-face" class="btn">Back to the script</button><span class="hint" id="manual-hint"></span></div>
+      <div id="pads"></div>
+    </div>
+
+    <div class="panel" id="tab-words" role="tabpanel" hidden>
+      <p class="lede">Type the lines INQUE sings, one sung phrase per line. Then play the song and hold the big button for as long as he sings each line. The mouth shapes are worked out from the words.</p>
+      <label class="field"><span>His lines</span>
+        <textarea id="lyrics" rows="7" spellcheck="false" placeholder="Jin-gle bells, jin-gle bells&#10;jin-gle all the way~"></textarea>
+      </label>
+      <p class="hint">A hyphen splits syllables (jin-gle). ~ holds a note longer. / is a short rest.</p>
+      <div class="tapper">
+        <div class="tap-lines"><div id="tap-now" class="tap-now">&nbsp;</div><div id="tap-next" class="tap-next">&nbsp;</div></div>
+        <button type="button" id="tap" class="btn tap-btn">Hold while he sings this line</button>
+        <div class="row">
+          <button type="button" id="tap-undo" class="btn">Undo last line</button>
+          <button type="button" id="tap-skip" class="btn">Skip line</button>
+          <button type="button" id="tap-restart" class="btn">First line</button>
+        </div>
+      </div>
+      <details class="more">
+        <summary>No words? Make mouths from the sound instead</summary>
+        <p class="hint">Works on a stretch where his voice is the loudest thing. It follows loudness, so it is rougher than lyrics.</p>
+        <div class="row">
+          <label class="field"><span>From</span><input id="auto-from" inputmode="decimal" placeholder="0:12.0"></label>
+          <label class="field"><span>To</span><input id="auto-to" inputmode="decimal" placeholder="0:20.0"></label>
+          <button type="button" id="auto-go" class="btn">Add mouths</button>
+        </div>
+        <p class="hint" id="auto-note"></p>
+      </details>
+    </div>
+
+    <div class="panel" id="tab-script" role="tabpanel" hidden>
+      <p class="lede">The show is plain text: a time, then what happens. Edit it here, or paste what an AI wrote.</p>
+      <textarea id="script" class="code" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <ul id="errors" class="errors" aria-live="polite"></ul>
+      <div class="row">
+        <button type="button" id="sort" class="btn">Sort by time</button>
+        <button type="button" id="save-script" class="btn" hidden>Save as a file</button>
+        <button type="button" id="copy-script" class="btn">Copy</button>
+        <label class="btn file-btn">Open a file<input type="file" id="open-script" accept=".show,.txt,text/plain"></label>
+      </div>
+      <details class="more">
+        <summary>How to write a line</summary>
+        <pre class="code ref" id="ref"></pre>
+      </details>
+    </div>
+
+    <div class="panel" id="tab-draw" role="tabpanel" hidden>
+      <p class="lede">Every mouth, eye, brow, prop and scene is a small drawing. Pick one and repaint it, or save it under a new name to make a new one.</p>
+      <div class="row">
+        <label class="field"><span>Kind</span><select id="draw-kind"><option value="mouth">Mouth</option><option value="eye">Eye</option><option value="brow">Brow</option><option value="prop">Prop</option><option value="scene">Scene</option></select></label>
+        <label class="field grow"><span>Drawing</span><select id="draw-name"></select></label>
+      </div>
+      <div class="editor-wrap"><canvas id="editor" class="editor"></canvas></div>
+      <div id="palette" class="palette" role="radiogroup" aria-label="Paint colour"></div>
+      <div class="row">
+        <button type="button" id="draw-save" class="btn btn-main">Keep this drawing</button>
+        <label class="field grow"><span>or keep as a new one called</span><input id="draw-newname" placeholder="aah2" autocapitalize="off"></label>
+        <button type="button" id="draw-saveas" class="btn">Add</button>
+      </div>
+      <p class="hint" id="draw-note">Eyes and brows are drawn for the left side; the right side is its mirror image.</p>
+      <details class="more">
+        <summary>The whole library as text</summary>
+        <p class="hint">Poses, props, scenes, expressions and C64 keys. An AI can write new ones in this format.</p>
+        <textarea id="face-text" class="code" rows="14" spellcheck="false" autocapitalize="off"></textarea>
+        <div class="row"><button type="button" id="face-apply" class="btn">Use this text</button><button type="button" id="face-reset" class="btn">Back to the built-in library</button></div>
+        <p class="errors" id="face-error"></p>
+      </details>
+    </div>
+
+    <div class="panel" id="tab-ai" role="tabpanel" hidden>
+      <p class="lede">Any AI can animate INQUE if it knows the script format and which poses exist. The brief below tells it everything, including your current script.</p>
+      <div id="ask-box" hidden>
+        <label class="field"><span>Ask Claude for changes</span>
+          <textarea id="ask" rows="3" placeholder="Make him glance at Barbara on every 'you', and look surprised at 0:42."></textarea>
+        </label>
+        <div class="row"><button type="button" id="ask-go" class="btn btn-main">Ask Claude</button><span class="hint" id="ask-note"></span></div>
+        <textarea id="ask-out" class="code" rows="8" spellcheck="false" hidden></textarea>
+        <div class="row" id="ask-actions" hidden>
+          <button type="button" id="ask-add" class="btn">Add these lines to the script</button>
+          <button type="button" id="ask-replace" class="btn">Replace the script with this</button>
+        </div>
+      </div>
+      <label class="field"><span>Brief for any other AI</span>
+        <textarea id="brief" class="code" rows="10" readonly></textarea>
+      </label>
+      <div class="row"><button type="button" id="brief-copy" class="btn">Copy the brief</button><span class="hint">Paste its answer into the Script tab.</span></div>
+    </div>
+
+    <div class="panel" id="tab-c64" role="tabpanel" hidden>
+      <p class="lede">One program holds the face, every drawing and all your shows.</p>
+      <dl class="facts" id="facts"></dl>
+      <div class="row">
+        <button type="button" id="dl-zip" class="btn btn-main" hidden>Save for the C64 (.zip)</button>
+        <button type="button" id="dl-prg" class="btn btn-main" hidden>Save inque.prg</button>
+        <button type="button" id="dl-d64" class="btn" hidden>Save inque.d64 disk</button>
+      </div>
+      <p class="hint" id="dl-note"></p>
+      <h2>On the C64</h2>
+      <ul class="plain" id="c64-keys"></ul>
+      <h2>Straight from this computer</h2>
+      <div id="serial-box">
+        <p class="hint" id="serial-note"></p>
+        <div class="row">
+          <button type="button" id="tr-connect" class="btn" hidden>Connect the TeensyROM</button>
+          <button type="button" id="tr-send" class="btn" hidden>Send the program</button>
+          <button type="button" id="tr-live" class="btn" aria-pressed="false" hidden>Mirror this preview on the C64</button>
+        </div>
+        <p class="hint" id="tr-status"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="dialog" id="dialog" hidden>
+  <form class="dialog-box" id="dialog-form">
+    <label class="field"><span id="dialog-label">Name</span><input id="dialog-input" autocomplete="off"></label>
+    <div class="row"><button type="submit" class="btn btn-main">OK</button><button type="button" class="btn" id="dialog-cancel">Cancel</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

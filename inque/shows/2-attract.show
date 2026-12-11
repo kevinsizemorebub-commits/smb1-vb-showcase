@@ -1,0 +1,23 @@
+# Idle loop for when nobody is singing: INQUE looks around, blinks and smiles.
+# Plays over and over until another show starts (F7 stops it).
+title Waiting
+loop on
+
+0:00.0  expr happy
+0:00.0  autoblink on
+0:00.0  snow off
+0:00.0  scene off
+0:02.0-0:03.4   expr ather
+0:05.0-0:05.8   brows raised
+0:07.0-0:08.2   look left
+0:09.5  expr serene
+0:12.5  expr happy
+0:13.0-0:13.9   wiggle 2
+0:15.0-0:17.0   expr ather
+0:15.6-0:16.6   mouth grin
+0:19.0-0:19.6   look up
+0:21.0-0:22.0   expr wink
+0:24.0-0:28.0   scene tree
+0:28.0-0:28.6   expr surprised
+0:30.0-0:31.2   float 1 heart 62 20 66 6
+0:33.0  end

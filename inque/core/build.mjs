@@ -17,7 +17,7 @@ export function buildProject({ faces, scripts = [], engine = null }) {
   const lib = parseFace(joinFaces(faces));
   const shows = scripts.map(s => ({ name: s.name, ...compileShow(s.text, lib) }));
   const errors = shows.flatMap((s, n) => s.errors.map(e => ({ show: s.name || `show ${n + 1}`, ...e })));
-  const blob = buildBlob(lib, shows.map(s => ({ events: s.events, loop: s.meta.loop })));
+  const blob = buildBlob(lib, shows.map(s => ({ events: s.events, loop: s.meta.loop, duration: s.duration })));
   const prg = engine ? buildPrg(engine, blob.bytes) : null;
   return { lib, shows, errors, blob, prg };
 }

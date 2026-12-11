@@ -308,6 +308,14 @@ expr dizzy     eyes=dizzy   brows=sad     mouth=oo     browy=0 look=0,0
 expr sleepy    eyes=squint  brows=low     mouth=rest   browy=0 look=0,0
 expr wink      eyel=closed eyer=open browl=low browr=raised mouth=smirk browy=0 look=0,0
 
+# Where he looks. These leave the mouth alone, so they work in the middle of a sung line.
+# INQUE stands to the LEFT of Barbara (as the audience sees them), so looking at her
+# means looking to the RIGHT of the screen. If they ever swap sides, change lookr to
+# lookl and 2 to -2 here and every "expr ather" in every show follows.
+expr ather     eyes=lookr look=2,0
+expr front     eyes=open  look=0,0
+expr away      eyes=lookl look=-2,0
+
 # -------------------------------------------------------- C64 keyboard ----
 # "hold" keys act only while the key is down, like puppet strings.
 # Other keys switch and stay.
@@ -336,6 +344,8 @@ key 7 expr=sad
 key 8 expr=angry
 key 9 expr=love
 key 0 expr=wink
+key P expr=ather
+key RETURN expr=front
 key Q mouth=smile
 key W mouth=rest
 key E mouth=grin
