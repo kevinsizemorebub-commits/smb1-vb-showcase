@@ -57,17 +57,22 @@ const mouthName = Object.fromEntries(Object.entries(lib.ids.mouth).map(([k, v]) 
   ok('no words are written into the script', !/jingle|bells|way/i.test(lines.map(l => l.text).join(' ')));
 }
 
-// the song: he is singing where he should be and quiet where Barbara sings alone
+// the song: he sings every line of both verses and sings along in the choruses; the backing singers' answers are not his
 const song = shows[0];
 {
   const closed = new Set([lib.ids.mouth.rest, lib.ids.mouth.smile, lib.ids.mouth.grin, lib.ids.mouth.mm]);
   const openShare = (a, b) => { let open = 0, n = 0; for (let t = a * 1000; t < b * 1000; t += 50) { n++; if (!closed.has(regsAt(song.events, t, lib)[REG.MOUTH])) open++; } return open / n; };
+  const share = (a, b) => openShare(a, b).toFixed(2);
   ok('show 1 is the song', /extraordinary/i.test(showNames[0]) && Math.abs(song.duration - 222000) < 1000, `${showNames[0]} ${song.duration}`);
-  ok('his mouth moves through his first verse', openShare(9, 23) > 0.6, openShare(9, 23).toFixed(2));
-  ok('his mouth stays shut while Barbara sings alone (verse 1)', openShare(24, 39) === 0, openShare(24, 39).toFixed(2));
-  ok('he sings the chorus', openShare(40, 67) > 0.6, openShare(40, 67).toFixed(2));
-  ok('his mouth stays shut while Barbara sings alone (verse 2)', openShare(88, 103.5) === 0, openShare(88, 103.5).toFixed(2));
-  ok('he looks at Barbara while she sings', regsAt(song.events, 26000, lib)[REG.EYE_X] > 0 && regsAt(song.events, 93000, lib)[REG.EYE_X] > 0);
+  ok('he sings the first half of the opening verse', openShare(9, 23) > 0.6, share(9, 23));
+  ok('he sings the second half of the opening verse too', openShare(24, 39) > 0.6, share(24, 39));
+  ok('he sings the chorus', openShare(40, 67) > 0.6, share(40, 67));
+  ok('he sings the first half of verse 2', openShare(73.2, 87.4) > 0.6, share(73.2, 87.4));
+  ok('he sings the second half of verse 2 too', openShare(88, 103.5) > 0.6, share(88, 103.5));
+  ok('he sings the bridge', openShare(133.8, 147.4) > 0.6, share(133.8, 147.4));
+  ok("his mouth stays shut for the backing singers' answer lines", openShare(109.7, 110.9) === 0 && openShare(116.6, 118.2) === 0, `${share(109.7, 110.9)} ${share(116.6, 118.2)}`);
+  ok('his mouth is shut before he starts and in the break', openShare(0, 8.7) === 0 && openShare(68, 72.9) === 0, `${share(0, 8.7)} ${share(68, 72.9)}`);
+  ok('he turns to Barbara for the lines he sings to her', [28000, 37000, 100000].every(t => regsAt(song.events, t, lib)[REG.EYE_X] > 0));
   ok('he faces front for the chorus', regsAt(song.events, 42000, lib)[REG.EYE_X] === 0);
   ok('it ends on the Christmas card', regsAt(song.events, 1e9, lib)[REG.SCENE] === lib.ids.scene.merry);
 }

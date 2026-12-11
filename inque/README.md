@@ -30,32 +30,29 @@ Nothing here depends on the rest of this repository.
 
 ### The song
 
-INQUE stands to Barbara's left. In show 1 he sings the male lead lines and
-everything the two voices sing together, and turns to watch her (his eyes go to
-the right of the screen) while she sings alone:
+INQUE stands to Barbara's left, so when he sings a line to her his eyes go to
+the right of the screen. Who sings what follows the song's lyric sheet:
 
 | | | INQUE |
 |---|---|---|
 | 0:00 | intro | a snowy night, then he appears in his Santa hat |
-| 0:09 | verse 1, first four lines | sings |
-| 0:24 | verse 1, last four lines | watches Barbara, holly round the screen |
-| 0:40 | chorus | sings with her, fairy lights round the screen |
+| 0:09 | opening verse, all eight lines | sings alone; holly round the screen for the last four |
+| 0:40 | chorus | Barbara leads and he sings with her; fairy lights round the screen |
 | 1:08 | break | the Christmas tree |
-| 1:13 | verse 2, first four lines | sings (she has a harmony over him) |
-| 1:28 | verse 2, last four lines | watches Barbara, candy-cane frame |
-| 1:44 | chorus | sings with her |
+| 1:13 | verse 2, all eight lines | sings together with her; candy-cane frame for the last four |
+| 1:44 | chorus | sings with her; the backing singers' answer lines are not his |
 | 2:14 | bridge | sings with her, to her |
 | 2:28 | last two choruses and ending | sings with her; snow falls, and in the last chorus the frames take turns |
 | 3:40 | end | MERRY CHRISTMAS card, which stays up |
 
 His mouth was timed from the recording: the vocals were split from the music,
 every word was given a start and an end time by a speech-to-text service, and
-`tools/words-to-lips.mjs` turned the words into mouth shapes. Who sings which
-line was worked out from the two voices' pitch, not by ear, so check it against
-the recording. Every line he does not sing (Barbara's solo lines, and the
-backing singers' echo lines in the choruses) is in the show file as a note
-starting with `#`: take the `#` off and he sings it; put one in front of a
-`lips` line and he stops. The recording itself is not in this repository.
+`tools/words-to-lips.mjs` turned the words into mouth shapes. In the choruses,
+the bridge and the ending Barbara has the lead and he sings along with her. The
+backing singers' answer lines in the choruses belong to neither of them: they
+are in the show file as notes starting with `#`. Take the `#` off and he sings
+one; put a `#` in front of any `lips` line and he stops singing it. The
+recording itself is not in this repository.
 
 If his mouth runs a touch early or late against your sound system, change the
 one `offset` line near the top of the show (seconds; negative is earlier).
