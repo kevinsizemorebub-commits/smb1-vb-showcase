@@ -14,7 +14,7 @@ fs.writeFileSync(path.join(root, 'studio/assets.gen.mjs'),
   '// Made by tools/build-studio.mjs from c64/engine.prg, face/*.face and shows/*.show. Do not edit.\n' +
   `export const ENGINE = ${JSON.stringify(engine)};\n` +
   `export const FACES = ${JSON.stringify(faces.map(f => read('face/' + f)))};\n` +
-  `export const SHOWS = ${JSON.stringify(shows.map(f => ({ name: f.replace(/^\d+-/, '').replace(/\.show$/, '').replace(/-/g, ' '), text: read('shows/' + f) })))};\n`);
+  `export const SHOWS = ${JSON.stringify(shows.map(f => ({ id: 'b-' + f.replace(/^\d+-/, '').replace(/\.show$/, ''), name: f.replace(/^\d+-/, '').replace(/\.show$/, '').replace(/-/g, ' '), text: read('shows/' + f) })))};\n`);
 
 const out = await build({ entryPoints: [path.join(root, 'studio/app.mjs')], bundle: true, format: 'iife', write: false, minify: false, target: 'es2020', charset: 'utf8' });
 const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');

@@ -3,6 +3,7 @@
 //     0:12.50        mouth ah                  set something at a time (m:ss.s or seconds)
 //     0:13.00-0:15.5 sing Jin-gle bells        a stretch of time; afterwards things go back
 //     +0.40          eyes closed for 0.15      "+" = after the previous line; "for" = a stretch
+//     0:16.20        lips ah:0.2 ee:0.15 -:0.1  exact mouth shapes, each with its length in seconds
 //
 // compileShow() turns a script into the register events the C64 engine plays.
 import { REG, NREG, toByte } from './registers.mjs';
@@ -10,7 +11,7 @@ import { resolveAction, defaultRegs, ActionError, ACTION_NAMES } from './actions
 import { visemesForText } from './lipsync.mjs';
 
 const META = ['title', 'audio', 'loop', 'offset'];
-export const MACRO_NAMES = ['blink', 'sing', 'say', 'bob', 'nod', 'shake', 'wiggle', 'float', 'end'];
+export const MACRO_NAMES = ['blink', 'sing', 'say', 'lips', 'bob', 'nod', 'shake', 'wiggle', 'float', 'end'];
 export const COMMAND_NAMES = [...ACTION_NAMES.filter(n => n !== 'show'), ...MACRO_NAMES];
 
 /** "83.25" or "1:23.25" -> ms, or null. */
@@ -83,7 +84,7 @@ export function parseShow(text) {
 }
 
 const TRACKS = {
-  mouth: 'mouth', sing: 'mouth', say: 'mouth', jaw: 'mouth',
+  mouth: 'mouth', sing: 'mouth', say: 'mouth', lips: 'mouth', jaw: 'mouth',
   eyes: 'eyes', eyel: 'eyes', eyer: 'eyes', blink: 'eyes', look: 'eyes',
   brows: 'brows', browl: 'brows', browr: 'brows', browy: 'brows', browly: 'brows', browry: 'brows', wiggle: 'brows',
   expr: 'expr', face: 'move', move: 'move', bob: 'move', nod: 'move', shake: 'move',
@@ -130,6 +131,26 @@ export function compileShow(text, lib) {
             else op(t0 + s.t, i === 0 ? 'push' : 'put', REG.MOUTH, { val: lib.ids.mouth[s.mouth] });
           });
           if (shapes.length === 1) throw new ActionError(`there is nothing to ${cmd} in "${line.rest}"`);
+          break;
+        }
+        case 'lips': {
+          // exact mouth shapes one after another: "ah:0.2" = the ah mouth for 0.2 s, "-:0.1" = closed for 0.1 s
+          if (!args.length) throw new ActionError('lips needs mouth shapes with their lengths in seconds, like: lips ah:0.2 ee:0.15 -:0.1 oh:0.4');
+          const closed = lib.ids.mouth.rest ?? lib.ids.mouth.mm ?? 0;
+          const parts = args.map(a => {
+            const m = /^([a-z_-]+):(\d+(?:\.\d*)?|\.\d+)$/i.exec(a);
+            if (!m) throw new ActionError(`"${a}" is not a mouth shape with a length. Write it like ah:0.2 (or -:0.1 for closed)`);
+            const name = m[1].toLowerCase(), id = name === '-' || name === '_' ? closed : lib.ids.mouth[name];
+            if (id === undefined) throw new ActionError(`there is no mouth shape called "${m[1]}". Choose from: ${Object.keys(lib.ids.mouth).join(', ')}`);
+            return { id, len: +m[2] * 1000 };
+          });
+          const total = parts.reduce((s, p) => s + p.len, 0);
+          if (!total) throw new ActionError('the lengths in a lips line add up to nothing');
+          t1 ??= t0 + Math.round(total);                   // with a time range, the shapes are stretched to fit it
+          const scale = (t1 - t0) / total;
+          let t = t0;
+          parts.forEach((p, i) => { op(Math.round(t), i === 0 ? 'push' : 'put', REG.MOUTH, { val: p.id }); t += p.len * scale; });
+          op(t1, 'pop', REG.MOUTH);
           break;
         }
         case 'bob': {
@@ -192,7 +213,7 @@ export function compileShow(text, lib) {
         }
       }
       marks.push({ line: line.n, t0: t0 + meta.offset, t1: t1 === undefined ? undefined : t1 + meta.offset,
-        track: TRACKS[cmd] || 'scene', label: cmd === 'sing' || cmd === 'say' ? line.rest : `${cmd} ${line.rest}`.trim(), cmd });
+        track: TRACKS[cmd] || 'scene', label: cmd === 'sing' || cmd === 'say' ? line.rest : cmd === 'lips' ? line.args.map(a => a.split(':')[0]).join(' ') : `${cmd} ${line.rest}`.trim(), cmd });
     } catch (e) {
       if (!(e instanceof ActionError)) throw e;
       errors.push({ line: line.n, message: e.message });

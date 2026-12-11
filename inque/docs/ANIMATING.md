@@ -63,6 +63,33 @@ For one long held note, a single mouth is better than `sing`:
 
     1:02.0-1:05.5   mouth big
 
+### Exact mouth shapes: `lips`
+
+When you already know the shapes and how long each one lasts, write them out:
+
+    0:16.24   lips ee:0.24 oh:0.44 mm:0.07 ee:0.19 -:0.18 ah:0.57
+
+Each piece is a mouth shape and its length in seconds; `-` is the mouth closed.
+The line starts at its time and runs for as long as the pieces add up to. Give
+it a time range instead (`0:16.2-0:19.0 lips ...`) and the pieces are stretched
+or squeezed to fit, which is a quick way to nudge a phrase that lands early or
+late. When the line ends the mouth goes back to what it was, like `sing`.
+
+`lips` is what a song timed from its recording looks like. To make those lines
+for a new song, get a transcript with a start and end time for every word (most
+speech-to-text tools can give one; it is more accurate on the vocals alone, with
+the music split off) and run:
+
+    node tools/words-to-lips.mjs words.json > lips.txt
+
+It prints one `lips` line per sung phrase, with no words in it. Paste the ones
+he sings into the show. Set `mouth rest` just before he starts a section and
+`mouth smile` when he stops, so his mouth rests closed between phrases.
+
+While he is singing, change his eyes and brows with `eyes`, `brows`, `look`,
+`expr ather` and `expr front`. Most other `expr` names set the mouth too and
+would show for a moment in the middle of a word.
+
 The mouth shapes, if you want to place them by hand:
 
 | shape | for |
@@ -117,7 +144,8 @@ Props: note heart star zzz bang quest flake holly gift cane bell minitree
 ornament candle santahat
 
 `expr santa` puts the Santa hat on him; `expr nohat` takes it off. The hat is
-worn on the face: it moves with him and disappears whenever the face does.
+worn on the face: it moves with him and disappears whenever the face does. It
+sits low and wide across the top so his brows stay in view under the brim.
 
 ## Christmas scenery
 

@@ -1,0 +1,282 @@
+# INQUE sings "Extraordinary Merry Christmas" with Barbara.
+#
+# He stands to her LEFT, so "expr ather" turns his eyes to the right of the screen.
+# He sings the male lead lines and everything the two voices sing together.
+# Lines Barbara sings alone, and the backing singers' echo lines in the choruses,
+# are in here as notes (they start with #). To have him sing one, take the # off.
+# To take a line away from him, put a # in front of its "lips" lines.
+#
+# "lips" lines are the mouth shapes for one sung phrase, each with its length in
+# seconds (- is closed). They were timed from the recording, word by word.
+# If the whole thing runs early or late against your sound system, change "offset"
+# (seconds; 0.05 = everything 0.05 s later, -0.05 = earlier).
+#
+# The song is 131 beats a minute: one beat = 0.458 s, one bar = 1.832 s.
+
+title Extraordinary Merry Christmas
+audio Extraordinary Merry Christmas (the recording the show plays)
+offset 0
+
+# ---- intro: a snowy night, then he appears -----------------------------------
+0:00.00  expr happy
+0:00.00  expr santa
+0:00.00  autoblink on
+0:00.00  border black
+0:00.00  snow on
+0:00.00-0:03.66  scene starnight
+0:03.66  snow off
+0:04.10-0:04.60  wiggle 2                     # hello
+0:05.50-0:07.50  expr ather                   # a look at Barbara: ready?
+0:06.00-0:06.80  nod 2
+0:08.20-0:08.90  brows raised                 # breath in
+
+# ---- verse 1, first half: INQUE alone ---------------------------------------
+0:08.80  mouth rest
+# line 1: INQUE
+0:08.88  lips ee:0.24 eh:0.27 ee:0.16 mm:0.07 ee:0.28 oo:0.28 -:0.10 ah:0.26 ee:0.16 mm:0.06 ee:0.37 mm:0.07 l:0.07 ah:0.41 eh:0.06 ah:0.32 ee:0.20
+# line 2: INQUE
+0:12.58  lips ah:0.18 eh:0.30 ee:0.18 mm:0.06 ee:0.18 mm:0.07 ah:0.33 -:0.18 ee:0.36 eh:0.40 -:0.10 ah:0.38 oo:0.07 big:0.39 ee:0.24
+# line 3: INQUE
+0:16.24  lips ee:0.24 oh:0.44 mm:0.07 ee:0.19 l:0.07 ah:0.25 -:0.18 ee:0.40 ah:0.46 eh:0.06 ah:0.40 mm:0.07 ee:0.51 -:0.30 ah:0.20 mm:0.07 eh:0.32 ah:0.39 ee:0.40 fv:0.07 oh:0.47 oo:0.28
+0:22.24  lips ah:0.42 mm:0.07 ee:0.53
+0:09.17-0:23.20  bob 0.916 1
+0:14.40-0:16.00  brows raised
+0:18.10-0:19.60  brows raised
+0:21.80  expr ather                           # "...for you and me": he turns to her
+
+# ---- verse 1, second half: BARBARA alone. He watches her. ---------------------
+0:23.35  mouth smile
+0:23.50  scene holly
+0:23.50  faceover on
+# line 4: BARBARA alone
+#0:23.88  lips ah:0.43 eh:0.42 ee:0.43 -:0.22 l:0.07 eh:0.19 mm:0.07 ee:0.35 l:0.07 eh:0.35 oh:0.42
+# line 5: BARBARA alone
+#0:27.46  lips oh:0.42 mm:0.06 ee:0.18 ah:0.26 ee:0.16 -:0.10 ah:0.40 ee:0.48 mm:0.07 ee:0.33 oh:0.66
+# line 6: BARBARA alone
+#0:30.86  lips l:0.05 eh:0.15 oh:0.54 ah:0.14 ee:0.08 ah:0.36 ee:0.22 -:0.30 oh:0.24 ah:0.48 ee:0.45 ah:0.28 ee:0.17
+# line 7: BARBARA alone
+#0:34.58  lips ah:0.14 ee:0.08 oo:0.07 ah:0.27 eh:0.06 ah:0.28 ee:0.50 oo:0.46 -:0.14 eh:0.62 ee:0.38 oo:0.88 mm:0.07 ee:0.47
+0:24.29-0:38.60  bob 0.916 1
+0:29.00-0:30.70  expr love                    # "kiss me slow"
+0:29.10-0:31.00  float 1 heart 68 30 72 12
+0:31.10  snow on                              # "the snow is high"
+0:33.00-0:33.80  nod 2                        # "so come inside"
+0:36.60-0:38.50  brows raised
+0:38.70  expr front
+0:39.20  snow off
+
+# ---- chorus 1: together ------------------------------------------------------
+0:39.30  scene lights
+0:39.50  mouth rest
+# line 8: INQUE and Barbara together
+0:39.60  lips ee:0.30 ah:0.20 fv:0.07 eh:0.39 ee:0.46 fv:0.07 eh:0.38 ee:0.45 mm:0.07 eh:0.34 ee:0.41 -:0.10 mm:0.07 eh:0.35 ee:0.42 mm:0.06 ee:0.29 big:0.99 ah:0.38
+# line 9: INQUE and Barbara together
+0:46.88  lips ah:0.25 eh:0.05 ah:0.20 mm:0.07 ah:0.44 ee:0.51 ah:0.41 ee:0.41 ah:0.44 eh:0.06 ah:0.38 big:0.72 ah:0.15 ee:0.09 oo:0.07 ee:0.28 eh:1.47
+# line 10: INQUE and Barbara together
+0:54.24  lips ah:0.22 eh:0.05 ah:0.13 ee:0.08 eh:0.25 ee:0.16 oh:0.41 -:0.16 ah:0.30 -:0.14 ah:0.10 ee:0.06 oh:0.30 oo:0.07 ah:0.58 ee:0.07
+0:57.48  lips oo:0.07 big:0.55
+# line 11: INQUE and Barbara together - he sings this one to her
+0:58.40  lips ee:0.22 oo:0.07 mm:0.06 oo:0.87 big:0.37 ee:0.22 mm:0.07 oo:0.07 ee:0.65
+# line 12: INQUE and Barbara together
+1:01.60  lips ee:0.26 ah:0.26 -:0.10 eh:0.52 oh:0.53 ee:0.52 eh:0.53 ee:0.52 mm:0.07 eh:0.36 ee:0.43 mm:0.06 ee:0.29 big:1.03 ah:0.40
+0:39.86-1:07.30  bob 0.458 1
+0:44.30-0:45.40  eyes happy
+0:51.70-0:52.90  eyes happy
+0:54.90-0:55.40  wiggle 2                     # "halo"
+0:58.30-1:01.20  expr ather                   # "it's who I'm with"
+0:59.00-1:01.10  float 1 heart 68 30 72 10
+1:06.00-1:07.50  eyes happy
+
+# ---- break: the tree -----------------------------------------------------------
+1:07.60  mouth smile
+1:08.00  faceover off
+1:08.00  snow on
+1:08.00-1:12.30  scene tree
+1:12.30  scene off
+1:12.30  snow off
+1:12.50-1:13.00  brows raised
+
+# ---- verse 2, first half: INQUE leads (Barbara sings a harmony over him) -------
+1:13.00  mouth rest
+# line 13: INQUE
+1:13.06  lips ee:0.20 ah:0.35 eh:0.35 ah:0.54 eh:0.06 ah:0.38 eh:0.06 ah:0.28 eh:0.06 ah:0.29 big:0.55 ee:0.34
+# line 14: INQUE
+1:16.92  lips oo:0.07 mm:0.06 oo:0.31 mm:0.07 ee:0.21 oh:0.45 ee:0.45 oo:0.07 mm:0.06 oo:0.31 mm:0.07 ee:0.25 -:0.14 big:0.43 ee:0.27
+# line 15: INQUE
+1:20.34  lips l:0.06 eh:0.18 ah:0.36 eh:0.06 ah:0.30 ee:0.42 fv:0.07 oh:0.49 eh:0.51 ee:0.52 ah:0.51
+# line 16: INQUE
+1:24.06  lips ah:0.30 eh:0.06 ah:0.24 eh:0.30 ee:0.40 ah:0.52 eh:0.06 ah:0.38 mm:0.07 eh:0.52 ah:0.59
+1:13.30-1:27.40  bob 0.916 1
+1:17.60-1:18.70  eyel sly                     # "naughty"
+1:17.60-1:18.70  browl low
+1:19.40-1:20.30  eyes happy                   # "nice"
+1:20.60-1:22.30  expr ather                   # "someone here"
+1:26.30-1:27.50  brows raised
+
+# ---- verse 2, second half: BARBARA leads. He watches her. ----------------------
+1:27.55  mouth smile
+1:27.60  expr ather
+1:27.70  scene candy
+1:27.70  faceover on
+# line 17: BARBARA alone
+#1:27.88  lips ah:0.23 ee:0.14 eh:0.37 big:0.37 ee:0.23
+# line 18: BARBARA alone
+#1:29.74  lips ah:0.48 ee:0.20 big:0.42 ee:0.26
+# line 19: BARBARA alone
+#1:31.50  lips eh:0.32 ee:0.20 mm:0.07 eh:0.21 ee:0.52 ah:0.41 ee:0.41 l:0.07 eh:0.37 l:0.07 big:0.40 ee:0.25
+# line 20: BARBARA alone
+#1:35.20  lips ah:0.52 eh:0.46 l:0.07 oh:0.39
+# line 21: BARBARA alone
+#1:37.04  lips ee:0.50 oo:0.06 ee:0.18 oh:0.62
+# line 22: BARBARA alone
+#1:38.68  lips ee:0.28 oh:0.40 ah:0.16 ee:0.10 l:0.07 eh:0.49 ee:0.35 big:0.69 ee:0.42 oh:0.98 big:0.67 ee:0.41
+1:27.96-1:43.50  bob 0.916 1
+1:29.90  snow on
+1:31.60-1:33.50  float 1 bell 68 30 70 12     # "sleigh bells ring"
+1:35.30-1:36.90  expr love                    # "hearts explode"
+1:35.40-1:37.00  float 1 heart 68 28 74 8
+1:35.60-1:37.20  float 2 heart 6 28 2 8
+1:37.20-1:38.60  expr front                   # "here we go"
+1:37.40-1:37.90  wiggle 2
+1:40.30-1:43.60  brows arc                    # her big note
+1:41.70-1:43.60  eyes wide
+1:43.60  expr front
+1:43.60  snow off
+
+# ---- chorus 2: together ------------------------------------------------------
+1:43.50  scene lights
+1:43.70  mouth rest
+# line 23: INQUE and Barbara together
+1:43.74  lips ee:0.28 ah:0.20 fv:0.07 eh:0.39 ee:0.46 fv:0.07 eh:0.38 ee:0.45 mm:0.07 eh:0.39 ee:0.46 mm:0.07 eh:0.35 ee:0.42 mm:0.06 ee:0.29 big:0.97 ah:0.38
+# line 24: backing singers
+#1:48.98  lips mm:0.06 eh:0.42 l:0.06 ah:0.16 l:0.06 eh:0.16 ah:0.26 mm:0.07 ee:0.36 oh:0.43
+# line 25: INQUE and Barbara together
+1:51.00  lips ah:0.25 eh:0.05 ah:0.20 mm:0.07 ah:0.37 ee:0.44 -:0.14 ah:0.42 ee:0.42 ah:0.43 eh:0.06 ah:0.37 big:0.72 ah:0.15 ee:0.09 oo:0.07 ee:0.52 eh:0.59
+# line 26: backing singers
+#1:56.32  lips eh:0.07 ee:0.41 oh:0.15 ee:0.15 ah:0.12 eh:0.05 ah:0.13 ee:0.08 fv:0.07 ah:0.39 oh:0.44
+# line 27: INQUE and Barbara together
+1:58.36  lips ah:0.22 eh:0.05 ah:0.13 ee:0.08 eh:0.25 ee:0.15 oh:0.40 -:0.20 ah:0.28 -:0.14 ah:0.10 ee:0.06 oh:0.30 oo:0.07 ah:0.25
+2:01.22  lips ah:0.24 ee:0.14 oo:0.07 big:0.53
+# line 28: INQUE and Barbara together - to her
+2:02.52  lips ee:0.24 oo:0.07 mm:0.06 oo:0.65 -:0.20 big:0.33 ee:0.20 mm:0.07 oo:0.07 ee:0.71
+# line 29: INQUE and Barbara together
+2:05.72  lips ee:0.28 ah:0.18 -:0.18 eh:0.51 oh:0.51 ee:0.52 eh:0.51 ee:0.51 mm:0.07 eh:0.38 ee:0.45 mm:0.06 ee:0.29 big:1.03 ah:0.40
+1:43.99-2:11.40  bob 0.458 1
+1:48.40-1:49.50  eyes happy
+1:49.70-1:50.90  expr ather                   # echo line: a glance at her
+1:55.30-1:56.40  eyes happy
+1:56.60-1:58.20  expr ather
+1:59.00-1:59.50  wiggle 2                     # "halo"
+2:02.40-2:05.30  expr ather                   # "it's who I'm with"
+2:03.10-2:05.20  float 1 heart 68 30 72 10
+2:10.10-2:11.60  eyes happy
+
+# ---- bridge: together, sung to each other ------------------------------------
+2:11.70  mouth smile
+2:11.80  scene off
+2:11.80  faceover off
+2:12.00  snow on
+2:13.20  expr ather
+2:13.60  mouth rest
+# line 30: INQUE and Barbara together
+2:13.70  lips oo:0.07 oh:0.43 oo:0.24 mm:0.07 ee:0.37 mm:0.07 ee:0.27 -:0.14 ah:0.30 ee:0.18 l:0.07 eh:0.33 ee:0.70
+# line 31: INQUE and Barbara together
+2:17.30  lips ee:0.49 mm:0.07 ah:0.33 eh:0.21 ee:0.12 oh:0.34 -:0.12 eh:0.52 mm:0.06 eh:0.46 l:0.07 ee:0.45
+# line 32: INQUE and Barbara together
+2:21.00  lips ah:0.48 oo:0.22 ee:0.52 ah:0.29 oo:0.17 l:0.07 ee:0.33 oo:0.52 mm:0.07 ee:0.39
+# line 33: INQUE and Barbara together
+2:24.50  lips l:0.05 eh:0.15 mm:0.06 eh:0.20 ee:0.12 eh:0.38 ee:0.48 ah:0.44 oh:1.14
+2:14.22-2:27.40  bob 0.916 1
+2:15.40-2:17.30  float 1 minitree 66 32 66 16 # "meet me by the tree"
+2:17.30-2:20.90  expr front
+2:19.00-2:20.50  eyel sly                     # "secretly"
+2:19.00-2:20.50  browr raised
+2:21.60-2:24.00  brows raised
+2:24.80-2:27.20  float 1 gift 4 34 4 16       # "the greatest gift"
+2:26.40-2:27.50  eyes closed                  # the long note
+2:27.50  expr front
+
+# ---- chorus 3: together, the lights are back ---------------------------------
+2:27.60  scene lights
+2:27.60  faceover on
+# line 34: INQUE and Barbara together
+2:27.72  lips ee:0.32 ah:0.16 fv:0.07 eh:0.39 ee:0.46 fv:0.07 eh:0.37 ee:0.44 mm:0.07 eh:0.34 ee:0.41 -:0.10 mm:0.07 eh:0.37 ee:0.44 mm:0.06 ee:0.29 big:0.96 ah:0.37
+# line 35: backing singers
+#2:32.96  lips mm:0.06 eh:0.42 l:0.06 ah:0.16 l:0.06 eh:0.16 ah:0.26 mm:0.07 ee:0.36 oh:0.43
+# line 36: INQUE and Barbara together
+2:34.98  lips ah:0.48 eh:0.43 ee:0.27 oo:0.07 ee:0.25 oo:0.58 ee:0.28 ah:0.43 eh:0.06 ah:0.37 big:0.72 ah:0.15 ee:0.09 oo:0.07 ee:0.51 eh:0.58
+# line 37: backing singers
+#2:40.30  lips eh:0.07 ee:0.41 oh:0.15 ee:0.15 ah:0.12 eh:0.05 ah:0.13 ee:0.08 fv:0.07 ah:0.39 oh:0.44
+# line 39: INQUE and Barbara together
+2:42.34  lips ah:0.22 eh:0.05 ah:0.13 ee:0.08 eh:0.25 ee:0.15 oh:0.40 -:0.20 ah:0.28 -:0.16 ah:0.09 ee:0.05 oh:0.28 oo:0.07 ah:0.43 eh:0.06 ah:0.21 ee:0.13 oo:0.07 big:0.57
+# line 40: INQUE and Barbara together - to her
+2:46.48  lips ee:0.24 oo:0.07 mm:0.06 oo:0.67 -:0.20 big:0.37 ee:0.22 mm:0.07 oo:0.07 ee:1.01
+# line 41: INQUE and Barbara together - runs straight on into the last chorus
+2:49.70  lips ee:0.24 ah:0.24 -:0.10 eh:0.52 oh:0.52 ee:0.52 eh:0.52 ee:0.52 mm:0.07 eh:0.41 ee:0.48 fv:0.07 eh:0.38 ee:0.45 fv:0.07 eh:0.38 ee:0.45 mm:0.07 eh:0.39 ee:0.46 mm:0.07 eh:0.36 ee:0.43 mm:0.06 ee:0.29 big:0.97 ah:0.38
+2:27.96-2:53.30  bob 0.458 1
+2:32.40-2:33.50  eyes happy
+2:33.70-2:34.90  expr ather
+2:39.30-2:40.30  eyes happy
+2:40.60-2:42.20  expr ather
+2:43.00-2:43.50  wiggle 2                     # "halo"
+2:46.40-2:49.30  expr ather                   # "it's who I'm with"
+2:47.10-2:49.20  float 1 heart 68 30 72 10
+
+# ---- last chorus: together, the frames take turns every two bars -------------
+2:53.61  scene candy
+2:57.28  scene holly
+3:00.94  scene lights
+3:04.60  scene candy
+3:08.27  scene holly
+3:11.93  scene lights
+3:15.60  scene candy
+3:19.26  scene holly
+# line 42: backing singers
+#2:58.60  lips mm:0.06 eh:0.42 l:0.06 ah:0.16 l:0.06 eh:0.16 ah:0.26 mm:0.07 ee:0.36 oh:0.43
+# line 43: INQUE and Barbara together
+3:00.62  lips ah:0.25 eh:0.05 ah:0.20 mm:0.07 ah:0.37 ee:0.44 -:0.10 ah:0.44 ee:0.44 ah:0.43 eh:0.06 ah:0.37 big:0.72 ah:0.15 ee:0.09 oo:0.07 ee:0.52 eh:0.59
+# line 44: backing singers
+#3:05.94  lips eh:0.07 ee:0.41 oh:0.15 ee:0.15 ah:0.12 eh:0.05 ah:0.13 ee:0.08 fv:0.07 ah:0.39 oh:0.44
+# line 45: INQUE and Barbara together
+3:08.00  lips ah:0.20 eh:0.05 ah:0.13 ee:0.08 eh:0.25 ee:0.15 oh:0.40 -:0.20 ah:0.32 -:0.12 ah:0.10 ee:0.06 oh:0.70 ah:0.10 eh:0.06 ah:0.19 ee:0.11 oo:0.07 big:0.55
+# line 46: INQUE and Barbara together - to her
+3:12.14  lips ee:0.24 oo:0.07 mm:0.06 oo:0.65 -:0.22 big:0.34 ee:0.21 mm:0.07 oo:0.07 ee:0.67
+# line 47: INQUE and Barbara together
+3:15.34  lips ee:0.26 ah:0.24 -:0.14 eh:0.51 oh:0.51 ee:0.50 eh:0.51 ee:0.51 mm:0.07 eh:0.39 ee:0.46 mm:0.06 ee:0.29 big:1.03 ah:0.40
+2:53.61-3:21.00  bob 0.458 1
+2:58.10-2:59.10  eyes happy
+2:59.30-3:00.50  expr ather
+3:04.90-3:06.00  eyes happy
+3:06.20-3:07.90  expr ather
+3:08.60-3:09.10  wiggle 2                     # "halo"
+3:12.00-3:14.90  expr ather                   # "it's who I'm with"
+3:12.70-3:14.80  float 1 heart 68 30 72 10
+3:19.70-3:21.20  eyes happy
+
+# ---- ending ----------------------------------------------------------------------
+3:21.30  scene lights
+# line 48: backing singers
+#3:20.58  lips mm:0.06 eh:0.42 l:0.06 ah:0.16 l:0.06 eh:0.16 ah:0.26 mm:0.07 ee:0.36 oh:0.43
+# line 49: INQUE and Barbara together
+3:22.66  lips ee:0.32 ah:0.18 fv:0.07 eh:0.38 ee:0.45 fv:0.07 eh:0.38 ee:0.45 mm:0.07 eh:0.34 ee:0.41 -:0.10 mm:0.07 eh:0.36 ee:0.43 mm:0.06 ee:0.52 ah:0.58
+# line 50: backing singers
+#3:27.90  lips mm:0.06 eh:0.42 l:0.06 ah:0.16 l:0.06 eh:0.16 ah:0.26 mm:0.07 ee:0.36 oh:0.43
+# line 51: INQUE and Barbara together - the last line, to her, then out to the audience for the long note
+3:30.02  lips ee:0.26 ah:0.20 eh:0.54 oh:0.54 ee:0.54 eh:0.54 ee:0.54 mm:0.07 eh:0.36 ee:0.43 mm:0.06 ee:0.29 big:1.98 ah:0.77
+3:22.93-3:34.00  bob 0.458 1
+3:26.90-3:27.90  eyes happy
+3:28.10-3:29.90  expr ather
+3:30.00-3:33.40  expr ather
+3:34.60-3:37.10  eyes happy                   # the last long note
+3:34.60-3:37.10  brows raised
+3:37.20  mouth smile
+3:37.30  expr joy
+3:37.60-3:38.30  nod 2                        # a bow
+3:38.50  expr happy
+3:38.60  expr ather
+3:39.00-3:39.50  wiggle 2
+3:39.90  faceover off
+3:39.90  scene merry                          # MERRY CHRISTMAS, and it stays up
+3:39.90  expr front
+3:40.00  snow on
+3:42.00  end

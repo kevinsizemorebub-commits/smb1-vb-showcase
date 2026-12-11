@@ -39,6 +39,8 @@ heart:ah|world:eh|girl:eh|were:eh|where:eh|there:eh|their:eh|what:ah|was:ah|want
 walk:oh|talk:oh|know:oh|baby:eh>ee ee|maybe:eh>ee ee|lady:eh>ee ee|away:ah eh>ee|today:oo eh>ee|again:ah eh|joy:oh>ee|boy:oh>ee|toy:oh>ee
 mother:ah eh|brother:ah eh|other:ah eh|another:ah ah eh|wonder:ah eh|wonderful:ah eh ah|nothing:ah ee|something:ah ee|hey:eh>ee|yeah:eh
 oh:oh|ooh:oo|ah:ah|la:ah|na:ah|da:ah|ho:oh|ha:ah|christmas:ee ah|santa:ah ah|every:eh ee|everything:eh ee ee|everyone:eh ee ah
+extraordinary:eh oh ee eh ee|ordinary:oh ee eh ee|halo:eh>ee oh|gonna:ah ah|wanna:ah ah|great:eh>ee|greatest:eh>ee eh|someone:ah ah|here:ee
+could:oo|would:oo|should:oo|door:oh|floor:oh|more:oh|doesnt:ah eh|got:ah|on:ah|special:eh ah|reindeer:eh>ee ee|front:ah|before:ee oh|until:ah ee
 tonight:oo ah>ee|gloria:oh ee ah|silent:ah>ee eh|holy:oh ee|merry:eh ee|only:oh ee|over:oh eh|ever:eh eh|never:eh eh|little:ee eh|jingle:ee eh|i:ah>ee|im:ah>ee|ill:ah>ee|ive:ah>ee|id:ah>ee|my:ah>ee|by:ah>ee
 `.trim().split(/[|\n]/)) { const [w, v] = line.split(':'); WORDS[w] = v.split(' ').map(x => x.split('>')); }
 

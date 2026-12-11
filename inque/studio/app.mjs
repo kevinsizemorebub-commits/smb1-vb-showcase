@@ -41,6 +41,22 @@ try {
   const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
   if (saved && Array.isArray(saved.shows) && saved.shows.length) Object.assign(S, { shows: saved.shows, cur: Math.min(saved.cur | 0, saved.shows.length - 1), lyrics: saved.lyrics || '', face: saved.face || null });
 } catch { /* no storage here: carry on without it */ }
+// A newer studio can carry a show this saved copy has never had (or a newer text of one that was never
+// edited here): add it, in its place in the running order. Returns true if anything changed.
+const hashText = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+function mergeBuiltIns() {
+  let any = false;
+  SHOWS.forEach((b, i) => {
+    const h = hashText(b.text);
+    const mine = S.shows.find(s => s.id === b.id) || S.shows.find(s => !s.orig && s.name === b.name);
+    if (!mine) {
+      if (S.shows.length < 15) { const at = Math.min(i, S.shows.length); S.shows.splice(at, 0, { ...b, orig: h }); S.cur = at; any = true; }
+    } else if (mine.orig && mine.orig !== h && hashText(mine.text) === mine.orig) { mine.text = b.text; mine.orig = h; any = true; }
+  });
+  return any;
+}
+S.shows.forEach(s => { const b = SHOWS.find(x => x.id === s.id); if (b && !s.orig && s.text === b.text) s.orig = hashText(b.text); });
+mergeBuiltIns();
 let saveTimer = 0;
 function changed(what = 'show') {
   clearTimeout(saveTimer);
@@ -509,6 +525,8 @@ SINGING AND TALKING (the mouth shapes are worked out from the words)
   0:30.0-0:33.5      sing Have your-self a mer-ry lit-tle Christ-mas
   1:02-1:04          say Hello everybody!
   hyphen = split syllables     ~ = hold the note     / = short rest
+  0:16.24            lips ah:0.2 ee:0.15 -:0.1 oh:0.4     exact mouth shapes, each with its length
+                     in seconds (- is closed). With a time range instead, they stretch to fit it.
 
 FACE        expr <name>      mouth <name>     eyes <name>     brows <name>
             eyel / eyer / browl / browr <name>      for one side only
@@ -636,6 +654,9 @@ FORMAT
   0:30.0-0:33.5    sing Have your-self a mer-ry lit-tle Christ-mas
                    ("sing" picks mouth shapes from the words and spreads them over the stretch.
                     hyphen = syllable break, ~ = hold the note, / = short rest. Use one line per sung phrase.)
+  0:16.24          lips ah:0.2 ee:0.15 -:0.1 oh:0.4
+                   (exact mouth shapes one after another, each with its length in seconds; - is closed.
+                    Existing "lips" lines were timed from the recording: keep them unless asked to change them.)
   # a note         lines starting with # are ignored
 Commands: expr, mouth, eyes, eyel, eyer, brows, browl, browr, look left|right|up|down|center, blink,
 nod <n>, shake <n>, wiggle <n>, bob <seconds per beat> <depth>, face <x> <y>, browy <y>,
@@ -790,16 +811,17 @@ const cloud = {
       const remote = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => typeof d.text === 'string').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
       if (!this.ready) {
         this.ready = true;
-        if (remote.length) this.take(remote); else this.push('show');       // first visit: nothing stored yet, so store what is here
-      } else if (!this.busy && remote.length && remote.some(r => this.sent.get(r.id) !== r.text + '\n' + r.name)) this.take(remote, true);
+        if (remote.length) { this.take(remote); if (mergeBuiltIns()) { fillShows(); rebuild(); } }
+        this.push('show');                                                  // store what is new here (everything, on a first visit)
+      } else if (!this.busy && remote.length && remote.some(r => this.sent.get(r.id) !== r.text + '\n' + r.name + '\n' + (r.order ?? 0))) this.take(remote, true);
       chip.textContent = 'Saved to your Claude account';
     }, () => { clearTimeout(timer); chip.textContent = 'Saved on this device'; this.db = null; });
     this.db.doc('studio/settings').get().then(s => { if (s.exists) { const d = s.data(); if (typeof d.lyrics === 'string' && !S.lyrics) { S.lyrics = d.lyrics; $('lyrics').value = d.lyrics; } if (typeof d.face === 'string' && d.face && !S.face) useFace(d.face); } }).catch(() => {});
   },
   take(remote, live) {
     const focused = document.activeElement === $('script');
-    S.shows = remote.map(r => ({ id: r.id, name: r.name || r.id, text: r.text }));
-    for (const r of remote) this.sent.set(r.id, r.text + '\n' + (r.name || r.id));
+    S.shows = remote.map(r => ({ id: r.id, name: r.name || r.id, text: r.text, ...(r.orig ? { orig: r.orig } : {}) }));
+    for (const r of remote) this.sent.set(r.id, r.text + '\n' + (r.name || r.id) + '\n' + (r.order ?? 0));
     S.cur = Math.min(S.cur, S.shows.length - 1);
     fillShows(); rebuild();
     if (live && !focused) toast('The show was updated from your Claude account.');
@@ -812,10 +834,10 @@ const cloud = {
       if (what === 'settings' || what === 'face') await this.db.doc('studio/settings').set({ lyrics: S.lyrics, face: S.face || '', cur: S.cur });
       for (const [i, s] of S.shows.entries()) {
         s.id ||= 's' + (i + 1);
-        const key = s.text + '\n' + s.name;
+        const key = s.text + '\n' + s.name + '\n' + i;
         if (this.sent.get(s.id) === key) continue;
         this.sent.set(s.id, key);
-        await this.db.doc('shows/' + s.id).set({ name: s.name, text: s.text, order: i });
+        await this.db.doc('shows/' + s.id).set({ name: s.name, text: s.text, order: i, ...(s.orig ? { orig: s.orig } : {}) });
       }
     } catch { $('save-chip').textContent = 'Saved on this device'; }
     this.busy = false;

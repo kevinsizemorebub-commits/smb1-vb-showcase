@@ -113,20 +113,13 @@ rrrrrr
 
 # The Santa hat follows the face ("attach"). expr santa puts it on, expr nohat takes it off.
 prop santahat scale=1 attach
-..............rrrrrrrrrrrrrrrrrrrrrrrrrr
-.............rrrrrrrrrrrrrrrrrrrrrrrrrrr
-...........rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
-..........rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
-........rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
-.......rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
-......rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
-....rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
-...rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
-.rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
-.wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...wwww
-wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww.wwwwww
-wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww.wwwwww
-.wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...wwww
+.............rrrrrrrrrrrrrrrrrrrrrrrrrrrr
+..........rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+.......rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+....rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+..wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww....www
+.wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww..wwwww
+..wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww....www
 
 # A decorated tree on a snowy night.
 scene tree bg=blue a=green b=brown
@@ -609,7 +602,7 @@ wwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrr
 wwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrrwwwwrrrr
 
 # Santa hat on / off. The face moves down a little to make room.
-expr santa face=0,5 prop3=santahat,16,-5
+expr santa face=0,3 prop3=santahat,16,-3
 expr nohat face=0,0 prop3=off
 
 # C64 keys for the Christmas extras (the rest are in inque.face).

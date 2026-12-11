@@ -169,16 +169,14 @@ prop('candle', [
   'rrrrrr']);
 
 // A Santa hat that sits on top of the face. Use with:  expr santa
+// Kept low and wide so the brows stay in view underneath it and the mouth still fits on the screen.
 {
-  const c = new Canvas(48, 14);
-  for (let y = 0; y < 10; y++) {                      // the red cap, flopping over to the right
-    const left = Math.round(14 - y * 1.4), right = Math.round(30 + y * 1.3);
-    c.rect(left, y, right, y, 'r');
-  }
-  c.rect(30, 0, 39, 3, 'r'); c.rect(36, 2, 43, 7, 'r'); c.rect(40, 6, 45, 9, 'r');
-  c.disc(43.5, 11.5, 2.6, 2.6, 'w');                  // bobble
-  c.rect(0, 10, 39, 13, 'w');                         // fur band
-  c.set(0, 10, '.'); c.set(0, 13, '.'); c.set(39, 10, '.'); c.set(39, 13, '.');
+  const c = new Canvas(48, 7);
+  [[13, 31], [10, 35], [7, 38], [4, 40]].forEach(([l, r], y) => c.rect(l, y, r, y, 'r'));   // the red cap
+  c.rect(32, 0, 40, 1, 'r'); c.rect(38, 1, 44, 3, 'r');                                      // its tip, flopping to the right
+  c.rect(1, 4, 39, 6, 'w');                                                                  // fur band
+  c.set(1, 4, '.'); c.set(1, 6, '.'); c.set(39, 4, '.'); c.set(39, 6, '.');
+  c.rect(42, 4, 46, 6, 'w'); c.set(42, 4, '.'); c.set(46, 4, '.'); c.set(42, 6, '.'); c.set(46, 6, '.');   // bobble
   out.push('# The Santa hat follows the face ("attach"). expr santa puts it on, expr nohat takes it off.');
   out.push('prop santahat scale=1 attach', ...c.settle().rows(), '');
 }
@@ -284,7 +282,7 @@ out.push('# The next scenes leave the middle empty. Use them with the face on to
 // ---------------------------------------------------------------- expressions and keys
 out.push(
   '# Santa hat on / off. The face moves down a little to make room.',
-  'expr santa face=0,5 prop3=santahat,16,-5',
+  'expr santa face=0,3 prop3=santahat,16,-3',
   'expr nohat face=0,0 prop3=off',
   '',
   '# C64 keys for the Christmas extras (the rest are in inque.face).',
